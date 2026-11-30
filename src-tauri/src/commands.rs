@@ -1655,7 +1655,19 @@ pub async fn delete_files_under(base: &Path, paths: &[String]) -> usize {
     removed
 }
 
-/// 更新状态（v3）：设置页据此展示当前版本、备份与回滚记录。
+/// Windows 免安装版：没有安装器 bundle 标记；自动更新仅支持安装版。
+#[cfg(windows)]
+fn is_portable_install() -> bool {
+    tauri::utils::platform::bundle_type().is_none()
+}
+
+/// 非 Windows 平台没有“免安装版”概念（macOS 为 .app、Linux 为包/AppImage）。
+#[cfg(not(windows))]
+fn is_portable_install() -> bool {
+    false
+}
+
+/// 更新状态：当前版本、平台、免安装标记、备份与回滚记录（v3）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateStatusDto {
@@ -1663,6 +1675,10 @@ pub struct UpdateStatusDto {
     pub current_version: String,
     /// 平台标识（windows / android / linux / macOS）。
     pub platform: String,
+    /// 是否 Windows 免安装版（无安装器 bundle 标记）。
+    ///
+    /// 免安装版没有 NSIS 安装目录，Tauri updater 的安装步骤无法就地替换，故只提供手动下载。
+    pub portable: bool,
     /// 是否已有可回滚的旧版本备份。
     pub backup_available: bool,
     /// 待确认的更新（更新后尚未确认健康）。
@@ -1705,6 +1721,7 @@ pub fn get_update_status(
     UpdateStatusDto {
         current_version: app.package_info().version.to_string(),
         platform: crate::platform::name().to_string(),
+        portable: is_portable_install(),
         backup_available: guard.has_backup(),
         pending: guard.pending().map(|p| UpdatePendingDto {
             from: p.from,

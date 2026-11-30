@@ -115,7 +115,8 @@ bash tools/build-macos-dmg.sh --target universal-apple-darwin
 
 > Tauri 自带的 dmg 打包依赖 Finder AppleScript，headless 环境容易报
 > `AppleEvent 超时 (-1712)`；脚本改用 `hdiutil` 生成 DMG（附 `/Applications` 快捷方式），
-> CI 与本地都不依赖 Finder。
+> CI 与本地都不依赖 Finder。窗口固定 660×420、图标已定位（`tools/dmg/ds_store` 模板），
+> 不再出现默认大窗口的空白。
 > 未签名包首次打开需右键 →「打开」；macOS 15+ 若被拦截，到
 > 「系统设置 → 隐私与安全性」点「仍要打开」，或执行
 > `xattr -dr com.apple.quarantine /Applications/Chatters.app`；
@@ -234,6 +235,9 @@ git push origin v1.0.0-rc.2
 >
 > **平台范围**：目前只有 Windows 生成 updater 产物（`.exe.sig` + `latest.json`）；
 > macOS 自动更新尚未接入（DMG 仅安装包，不含 updater 清单）。
+>
+> **Windows 免安装版**：`chatters.exe` 没有 NSIS 安装目录，Tauri updater 无法就地安装；
+> 设置页会隐藏「检查更新」并提示到 Releases 手动下载（安装版支持自动更新）。
 
 > 未配置 `TAURI_SIGNING_PRIVATE_KEY` 时，Release workflow 自动改用
 > `--config '{"bundle":{"createUpdaterArtifacts":false}}'` 构建普通安装包（不产出

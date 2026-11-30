@@ -41,6 +41,7 @@ function status(overrides: Partial<UpdateStatus> = {}): UpdateStatus {
   return {
     currentVersion: "1.0.0",
     platform: "windows",
+    portable: false,
     backupAvailable: false,
     pending: null,
     lastRollback: null,
@@ -109,6 +110,33 @@ describe("updater store", () => {
     await store.init();
     await vi.advanceTimersByTimeAsync(10000);
 
+    expect(store.phase).toBe("unsupported");
+    expect(api.checkForUpdate).not.toHaveBeenCalled();
+  });
+
+  it("init 在 Windows 免安装版上标记 unsupported，提示手动下载（v3）", async () => {
+    api.isTauri.mockReturnValue(true);
+    api.getUpdateStatus.mockResolvedValue(status({ portable: true }));
+
+    const store = useUpdaterStore();
+    await store.init();
+    await vi.advanceTimersByTimeAsync(10000);
+
+    expect(store.isPortable).toBe(true);
+    expect(store.canAutoUpdate).toBe(false);
+    expect(store.phase).toBe("unsupported");
+    expect(api.checkForUpdate).not.toHaveBeenCalled();
+  });
+
+  it("init 在 macOS 上标记 unsupported（暂无 updater 产物）", async () => {
+    api.isTauri.mockReturnValue(true);
+    api.getUpdateStatus.mockResolvedValue(status({ platform: "macos" }));
+
+    const store = useUpdaterStore();
+    await store.init();
+    await vi.advanceTimersByTimeAsync(10000);
+
+    expect(store.canAutoUpdate).toBe(false);
     expect(store.phase).toBe("unsupported");
     expect(api.checkForUpdate).not.toHaveBeenCalled();
   });

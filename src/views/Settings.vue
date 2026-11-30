@@ -181,7 +181,7 @@
           data-testid="settings-version"
         />
         <button
-          v-if="updater.isDesktop"
+          v-if="updater.canAutoUpdate"
           type="button"
           class="secondary"
           :disabled="updater.busy"
@@ -192,7 +192,7 @@
         </button>
       </div>
 
-      <template v-if="updater.isDesktop">
+      <template v-if="updater.canAutoUpdate">
         <p v-if="updater.phase === 'checking'" class="hint" data-testid="settings-update-checking">
           {{ t("update.checking") }}
         </p>
@@ -251,7 +251,7 @@
 
       <template v-else>
         <p class="hint" data-testid="settings-update-unsupported">
-          {{ t("settings.releasesHint") }}
+          {{ updateHint }}
         </p>
         <button
           type="button"
@@ -267,7 +267,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, watch } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { RELEASES_URL } from "../api/update";
 import { usePlatform } from "../composables/usePlatform";
 import { t } from "../i18n";
@@ -282,6 +282,13 @@ const store = useSettingsStore();
 const errorLog = useErrorLogStore();
 const updater = useUpdaterStore();
 const { isAndroid } = usePlatform();
+
+/** 不支持自动更新时的提示：免安装版 / 其他桌面平台 / 移动端各一句。 */
+const updateHint = computed(() => {
+  if (updater.isPortable) return t("settings.portableHint");
+  if (updater.isDesktop) return t("settings.desktopManualHint");
+  return t("settings.releasesHint");
+});
 
 onMounted(async () => {
   await store.load();

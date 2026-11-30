@@ -135,6 +135,8 @@ const zhCN = {
   "settings.rollback": "回滚到上一版本",
   "settings.rollbackConfirm": "将退出应用，并用备份的旧版本覆盖当前程序，确定继续吗？",
   "settings.releasesHint": "移动端不支持自动更新，请到 GitHub Releases 下载新版 APK 覆盖安装",
+  "settings.portableHint": "当前为免安装版，自动更新仅支持安装版；请到 GitHub Releases 下载新版本",
+  "settings.desktopManualHint": "当前平台暂不支持自动更新，请到 GitHub Releases 下载新版本",
   "settings.copyReleasesLink": "复制下载链接",
   "settings.releasesLinkCopied": "下载链接已复制",
   "update.checking": "正在检查更新…",

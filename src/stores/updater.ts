@@ -73,6 +73,14 @@ export const useUpdaterStore = defineStore("updater", {
     isDesktop(state): boolean {
       return state.status !== null && state.status.platform !== "android";
     },
+    /** 是否 Windows 免安装版（没有安装目录，只能手动下载新版）。 */
+    isPortable(state): boolean {
+      return state.status?.portable === true;
+    },
+    /** 当前平台是否支持自动更新：仅 Windows 安装版（免安装版与 macOS/Linux 暂不支持）。 */
+    canAutoUpdate(state): boolean {
+      return state.status?.platform === "windows" && state.status.portable === false;
+    },
     /** 是否有可回滚的旧版本备份。 */
     canRollback(state): boolean {
       return Boolean(state.status?.backupAvailable);
@@ -106,6 +114,12 @@ export const useUpdaterStore = defineStore("updater", {
           this.phase = "unsupported";
           return;
         }
+        // Windows 免安装版没有安装目录；macOS/Linux 暂无 updater 产物：
+        // 不调用 updater（否则会报错），改为手动下载。
+        if (!this.canAutoUpdate) {
+          this.phase = "unsupported";
+          return;
+        }
         // 更新后首次启动：窗口稳定后确认健康，避免下次启动被自动回滚。
         if (this.status.pending) {
           setTimeout(() => void this.confirmHealthy(), HEALTHY_CONFIRM_DELAY);
@@ -126,7 +140,7 @@ export const useUpdaterStore = defineStore("updater", {
     },
     /** 静默检查：发现新版本时给一条轻提示。 */
     async autoCheck() {
-      if (this.phase !== "idle" || this.status?.platform === "android") return;
+      if (this.phase !== "idle" || !this.canAutoUpdate) return;
       const handle = await this.check(true);
       if (handle) {
         message.info(t("update.availableToast", { version: handle.info.version }), 4000);
@@ -139,7 +153,7 @@ export const useUpdaterStore = defineStore("updater", {
      * 返回句柄便于调用方决定是否立即安装；没有更新返回 null。
      */
     async check(silent = false): Promise<UpdateHandle | null> {
-      if (this.status?.platform === "android") {
+      if (this.status && !this.canAutoUpdate) {
         this.phase = "unsupported";
         return null;
       }

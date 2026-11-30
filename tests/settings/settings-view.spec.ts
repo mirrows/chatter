@@ -31,6 +31,23 @@ vi.mock("../../src/api/tauri", () => ({
   isTauri: api.isTauri,
 }));
 
+const updateApi = vi.hoisted(() => ({
+  getUpdateStatus: vi.fn(),
+  checkForUpdate: vi.fn(),
+  downloadAndInstall: vi.fn(),
+  prepareUpdate: vi.fn(),
+  cancelUpdate: vi.fn(),
+  confirmUpdateHealthy: vi.fn(),
+  rollbackUpdate: vi.fn(),
+  ackRollback: vi.fn(),
+  relaunchApp: vi.fn(),
+}));
+
+vi.mock("../../src/api/update", () => ({
+  RELEASES_URL: "https://example.test/releases",
+  ...updateApi,
+}));
+
 // 必须在 mock 之后导入被测模块。
 import Settings from "../../src/views/Settings.vue";
 import { useConfirmStore } from "../../src/stores/confirm";
@@ -58,6 +75,14 @@ describe("Settings view", () => {
     api.isTauri.mockReturnValue(true);
     api.getSettings.mockResolvedValue({ ...settings });
     api.getAutostart.mockResolvedValue(false);
+    updateApi.getUpdateStatus.mockResolvedValue({
+      currentVersion: "1.0.0",
+      platform: "windows",
+      portable: false,
+      backupAvailable: false,
+      pending: null,
+      lastRollback: null,
+    });
     api.getErrorLog.mockResolvedValue({
       dir: "C:/logs",
       file: "C:/logs/2026-11-14/errors.log",
@@ -206,6 +231,23 @@ describe("Settings view", () => {
       (wrapper.get('[data-testid="settings-download-dir"]').element as HTMLInputElement).value,
     ).toBe("C:/Downloads/Chatters");
     expect(api.saveSettings).not.toHaveBeenCalled();
+  });
+
+  it("Windows 免安装版隐藏检查更新，提示到 Releases 手动下载（v3）", async () => {
+    updateApi.getUpdateStatus.mockResolvedValue({
+      currentVersion: "1.0.0",
+      platform: "windows",
+      portable: true,
+      backupAvailable: false,
+      pending: null,
+      lastRollback: null,
+    });
+    const wrapper = mount(Settings);
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="settings-check-update"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="settings-update-unsupported"]').text()).toContain("免安装版");
+    expect(wrapper.find('[data-testid="settings-copy-releases"]').exists()).toBe(true);
   });
 
   it("打开下载目录按钮调用命令；Android 隐藏（v3 需求 6）", async () => {
