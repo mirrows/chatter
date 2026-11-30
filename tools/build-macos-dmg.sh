@@ -101,6 +101,13 @@ trap cleanup EXIT
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 
+# 预置 Finder 布局（窗口 660×420、图标位置），由 dmgbuild 生成、不含 Finder 依赖；
+# 否则 hdiutil 默认窗口过大且图标挤在左上角。
+DS_STORE_TEMPLATE="$REPO_ROOT/tools/dmg/ds_store"
+if [ -f "$DS_STORE_TEMPLATE" ]; then
+    cp "$DS_STORE_TEMPLATE" "$STAGE/.DS_Store"
+fi
+
 DMG="$OUT_DIR/Chatters-${VERSION}-macos-${ARCH_TAG}.dmg"
 ZIP="$OUT_DIR/Chatters-${VERSION}-macos-${ARCH_TAG}.app.zip"
 
