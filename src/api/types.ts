@@ -212,6 +212,8 @@ export interface UpdateStatus {
   currentVersion: string;
   /** 平台标识：windows / android / macos / linux。 */
   platform: string;
+  /** 是否 Windows 免安装版（无自动更新，仅手动下载）。 */
+  portable: boolean;
   /** 是否已有可回滚的旧版本备份。 */
   backupAvailable: boolean;
   /** 待确认的更新（更新安装后尚未确认健康）。 */
