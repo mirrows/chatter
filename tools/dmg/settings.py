@@ -1,0 +1,13 @@
+app = "Chatters.app"
+files = [app]
+symlinks = {"Applications": "/Applications"}
+icon_locations = {app: (480, 190), "Applications": (180, 190)}
+window_rect = ((200, 200), (660, 420))
+default_view = "icon-view"
+icon_size = 100
+text_size = 13
+show_status_bar = False
+show_tab_view = False
+show_toolbar = False
+show_pathbar = False
+show_sidebar = False

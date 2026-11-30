@@ -200,6 +200,8 @@ bash tools/build-macos-dmg.sh --target universal-apple-darwin
   `createUpdaterArtifacts=true`，未配置签名密钥时会失败）；DMG 由 `hdiutil` 生成，
   **不依赖 Finder AppleScript**（Tauri 自带 dmg 打包在本机实测报 `AppleEvent 超时 (-1712)`，
   CI 同样避免该路径）；
+- DMG 窗口布局由 `tools/dmg/ds_store` 模板提供（dmgbuild 生成：窗口 660×420，
+  Applications / Chatters 图标定位，图标 100px），构建脚本复制为 `.DS_Store`，不依赖 Finder；
 - 默认输出到 `src-tauri/target/macos/`（可用 `--out <dir>` 指定）；
 - `bundle.icon` 已补充 `icons/icon.icns`（Tauri 官方要求 macOS 使用 `.icns`）；
 - 产物：`src-tauri/target/macos/Chatters-<version>-macos-<arm64|universal>.dmg` 与 `.app.zip`；
