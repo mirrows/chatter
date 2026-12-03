@@ -2,7 +2,7 @@
 
 > 无需服务器、免登录的局域网点对点传输工具，支持文字、图片与文件传输。
 > 技术栈：Tauri 2.x + Vue 3 + Rust 后端。当前版本：**1.0.0-rc.2**
-> （桌面 Windows / macOS 与移动 Android arm64 均已接入出包流程；macOS 为未签名 universal 包，
+> （桌面 Windows / macOS / Linux 与移动 Android arm64 均已接入出包流程；macOS 为未签名 universal 包，
 > v3 UI 重构完成，后续项见 `requirements/17-v3-followups.md`）。
 
 ## 目录结构
@@ -53,7 +53,7 @@
   移动端定时清理、清空历史即时生效
 - 下一步：见 `requirements/17-v3-followups.md`
   （P1：正式签名 + 双 ABI、NSIS/签名、设备上下线提示改 message、M11 块级续传；
-  P2：Linux 打包、E2E、大图 asset 协议；macOS 打包已于 2026-11-21 接入）
+  P2：E2E、大图 asset 协议；macOS 打包已于 2026-11-21 接入，Linux AppImage 打包/自动更新已于 2026-12-03 接入）
 
 ## 数据与文件位置
 
@@ -124,9 +124,9 @@ bash tools/build-macos-dmg.sh --target universal-apple-darwin
 
 > GitHub Actions：
 >
-> - **CI** 工作流手动触发（`Run workflow`）会构建 macOS universal 包并上传 artifact
->   `chatters-macos-universal`（不创建 Release）；
-> - **Release** 工作流（tag `v*` 或手动触发）会构建 macOS / Windows / Android 并发布到 Releases。
+> - **CI** 工作流手动触发（`Run workflow`）会构建 macOS universal 包与 Linux AppImage，并上传 artifact
+>   `chatters-macos-universal` / `chatters-linux-appimage`（不创建 Release）；
+> - **Release** 工作流（tag `v*` 或手动触发）会构建 macOS / Windows / Android / Linux 并发布到 Releases。
 
 > release 双击启动**不会**弹控制台窗口。需要现场日志时设置环境变量 `CHATTERS_LOG=1`，
 > 日志追加写入 `%APPDATA%\com.chatters.app\chatters.log`。Windows 上已禁用 WebView 的右键菜单。
