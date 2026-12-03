@@ -214,6 +214,8 @@ export interface UpdateStatus {
   platform: string;
   /** 是否 Windows 免安装版（无自动更新，仅手动下载）。 */
   portable: boolean;
+  /** 当前安装包类型（nsis / appimage / deb / rpm / app / none 等）。 */
+  bundle: string;
   /** 是否已有可回滚的旧版本备份。 */
   backupAvailable: boolean;
   /** 待确认的更新（更新安装后尚未确认健康）。 */

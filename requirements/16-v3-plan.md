@@ -587,6 +587,8 @@ message({ type: "success" | "error" | "info", text: string, duration = 1500 }): 
 | 11 | 文档 | README 新增「发版与自动更新」：版本号、触发、产物、Secrets、回滚与撤销发布 |
 
 - **单测**：`update.rs` 9 个（备份、两次启动回滚、确认健康、无备份不回滚、失败撤销、回滚记录、保留最早备份、损坏 pending）；`tests/update/updater-store.spec.ts` 12 个（初始化、Android、回滚提示、确认健康、检查/安装/失败/回滚）。
-- **限制**：仅桌面（Windows 已实现就地回滚；macOS/Linux 待打包时补 `schedule_replace_and_restart`）；回滚依赖 currentUser 安装模式（`bundle.windows.nsis.installMode = "currentUser"`），安装目录可写。
+- **限制**：仅桌面自动更新；Windows 回滚依赖 currentUser 安装模式（`bundle.windows.nsis.installMode = "currentUser"`），安装目录可写；Linux AppImage 需放在可写目录；macOS/Android 不接入自动更新。
+
+> **2026-12-03 补充**：Linux AppImage 已接入自动更新（`linux-x86_64-appimage`，包含备份/回滚；使用 `APPIMAGE` 环境变量定位实际文件）；macOS 未购买 Apple Developer Program，Android 受系统安装确认限制，二者只提供「打开发布页」手动下载；Linux deb/rpm 同样引导手动下载。`latest.json` 由 Windows/Linux job 各自生成片段后在 publish 合并。
 
 

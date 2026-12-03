@@ -1667,6 +1667,25 @@ fn is_portable_install() -> bool {
     false
 }
 
+/// 当前安装包类型（v3）：供前端判断该平台是否支持自动更新。
+///
+/// Tauri 在构建时把 bundle 类型写入可执行文件；未通过安装器运行时（Windows 免安装版）
+/// 返回 `none`。Linux 只有 AppImage 支持无感替换，deb/rpm 需要管理员授权。
+fn bundle_name() -> String {
+    use tauri::utils::config::BundleType;
+
+    match tauri::utils::platform::bundle_type() {
+        Some(BundleType::Deb) => "deb".to_string(),
+        Some(BundleType::Rpm) => "rpm".to_string(),
+        Some(BundleType::AppImage) => "appimage".to_string(),
+        Some(BundleType::Msi) => "msi".to_string(),
+        Some(BundleType::Nsis) => "nsis".to_string(),
+        Some(BundleType::App) => "app".to_string(),
+        Some(BundleType::Dmg) => "dmg".to_string(),
+        None => "none".to_string(),
+    }
+}
+
 /// 更新状态：当前版本、平台、免安装标记、备份与回滚记录（v3）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1679,6 +1698,8 @@ pub struct UpdateStatusDto {
     ///
     /// 免安装版没有 NSIS 安装目录，Tauri updater 的安装步骤无法就地替换，故只提供手动下载。
     pub portable: bool,
+    /// 当前安装包类型（nsis / appimage / deb / rpm / app / none 等）。
+    pub bundle: String,
     /// 是否已有可回滚的旧版本备份。
     pub backup_available: bool,
     /// 待确认的更新（更新后尚未确认健康）。
@@ -1722,6 +1743,7 @@ pub fn get_update_status(
         current_version: app.package_info().version.to_string(),
         platform: crate::platform::name().to_string(),
         portable: is_portable_install(),
+        bundle: bundle_name(),
         backup_available: guard.has_backup(),
         pending: guard.pending().map(|p| UpdatePendingDto {
             from: p.from,

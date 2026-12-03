@@ -77,13 +77,31 @@ export const useUpdaterStore = defineStore("updater", {
     isPortable(state): boolean {
       return state.status?.portable === true;
     },
-    /** 当前平台是否支持自动更新：仅 Windows 安装版（免安装版与 macOS/Linux 暂不支持）。 */
+    /** Linux 非 AppImage 包（deb/rpm）：更新需要管理员授权，改为引导手动下载。 */
+    isLinuxManual(state): boolean {
+      return state.status?.platform === "linux" && state.status?.bundle !== "appimage";
+    },
+    /**
+     * 当前平台是否支持自动更新：
+     * - Windows 安装版（NSIS）；
+     * - Linux AppImage（可直接替换当前文件）。
+     *
+     * macOS 未购买 Developer ID、Android 受系统安装限制，均引导到 Releases 手动下载。
+     */
     canAutoUpdate(state): boolean {
-      return state.status?.platform === "windows" && state.status.portable === false;
+      if (!state.status) return false;
+      if (state.status.platform === "windows") return state.status.portable === false;
+      return state.status.platform === "linux" && state.status.bundle === "appimage";
+    },
+    /** 当前平台是否实现了本地回滚（Windows 安装版与 Linux AppImage）。 */
+    rollbackSupported(state): boolean {
+      if (!state.status) return false;
+      if (state.status.platform === "windows") return state.status.portable === false;
+      return state.status.platform === "linux" && state.status.bundle === "appimage";
     },
     /** 是否有可回滚的旧版本备份。 */
     canRollback(state): boolean {
-      return Boolean(state.status?.backupAvailable);
+      return this.rollbackSupported && Boolean(state.status?.backupAvailable);
     },
     /** 是否正在执行更新流程（禁用重复点击）。 */
     busy(state): boolean {
@@ -114,7 +132,7 @@ export const useUpdaterStore = defineStore("updater", {
           this.phase = "unsupported";
           return;
         }
-        // Windows 免安装版没有安装目录；macOS/Linux 暂无 updater 产物：
+        // Windows 免安装版没有安装目录；macOS / Android / Linux deb/rpm 不支持自动更新：
         // 不调用 updater（否则会报错），改为手动下载。
         if (!this.canAutoUpdate) {
           this.phase = "unsupported";

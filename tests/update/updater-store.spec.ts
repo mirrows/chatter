@@ -42,6 +42,7 @@ function status(overrides: Partial<UpdateStatus> = {}): UpdateStatus {
     currentVersion: "1.0.0",
     platform: "windows",
     portable: false,
+    bundle: "nsis",
     backupAvailable: false,
     pending: null,
     lastRollback: null,
@@ -128,15 +129,47 @@ describe("updater store", () => {
     expect(api.checkForUpdate).not.toHaveBeenCalled();
   });
 
-  it("init 在 macOS 上标记 unsupported（暂无 updater 产物）", async () => {
+  it("init 在 macOS 上标记 unsupported（未购买 Developer ID，引导手动下载）", async () => {
     api.isTauri.mockReturnValue(true);
-    api.getUpdateStatus.mockResolvedValue(status({ platform: "macos" }));
+    api.getUpdateStatus.mockResolvedValue(status({ platform: "macos", bundle: "app" }));
 
     const store = useUpdaterStore();
     await store.init();
     await vi.advanceTimersByTimeAsync(10000);
 
     expect(store.canAutoUpdate).toBe(false);
+    expect(store.phase).toBe("unsupported");
+    expect(api.checkForUpdate).not.toHaveBeenCalled();
+  });
+
+  it("init 在 Linux AppImage 上自动检查更新（v3）", async () => {
+    api.isTauri.mockReturnValue(true);
+    api.getUpdateStatus.mockResolvedValue(
+      status({ platform: "linux", bundle: "appimage", portable: false }),
+    );
+    api.checkForUpdate.mockResolvedValue(null);
+
+    const store = useUpdaterStore();
+    await store.init();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(store.canAutoUpdate).toBe(true);
+    expect(store.rollbackSupported).toBe(true);
+    expect(api.checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it("init 在 Linux deb 上标记 unsupported（仅 AppImage 自动更新）", async () => {
+    api.isTauri.mockReturnValue(true);
+    api.getUpdateStatus.mockResolvedValue(
+      status({ platform: "linux", bundle: "deb", portable: false }),
+    );
+
+    const store = useUpdaterStore();
+    await store.init();
+    await vi.advanceTimersByTimeAsync(10000);
+
+    expect(store.canAutoUpdate).toBe(false);
+    expect(store.isLinuxManual).toBe(true);
     expect(store.phase).toBe("unsupported");
     expect(api.checkForUpdate).not.toHaveBeenCalled();
   });
@@ -256,13 +289,17 @@ describe("updater store", () => {
     );
   });
 
-  it("canRollback 反映后端备份状态（v3）", () => {
+  it("canRollback 反映后端备份状态与平台回滚能力（v3）", () => {
     const store = useUpdaterStore();
     expect(store.canRollback).toBe(false);
 
     store.status = status({ backupAvailable: true });
     expect(store.canRollback).toBe(true);
     expect(store.isDesktop).toBe(true);
+
+    // macOS 不提供自动更新，也不显示回滚按钮。
+    store.status = status({ platform: "macos", bundle: "app", backupAvailable: true });
+    expect(store.canRollback).toBe(false);
 
     store.status = status({ platform: "android" });
     expect(store.isDesktop).toBe(false);
