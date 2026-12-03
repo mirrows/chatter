@@ -28,23 +28,33 @@ jobs:
       - name: 下载旧版本的 latest.json
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BAD_TAG: ${{ inputs.bad_tag }}
           GOOD_TAG: ${{ inputs.good_tag }}
         run: |
+          set -euo pipefail
+          if [ "$BAD_TAG" = "$GOOD_TAG" ]; then
+            echo "::error::bad_tag 与 good_tag 不能相同"
+            exit 1
+          fi
+          # workflow 没有 checkout，必须显式指定 --repo，否则 gh 无法推断仓库。
           mkdir -p out
-          gh release download "$GOOD_TAG" --pattern latest.json --dir out
+          gh release download "$GOOD_TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir out
           cat out/latest.json
       - name: 覆盖坏版本的 latest.json
         env:
           GH_TOKEN: ${{ github.token }}
           BAD_TAG: ${{ inputs.bad_tag }}
         run: |
-          gh release upload "$BAD_TAG" out/latest.json --clobber
+          set -euo pipefail
+          gh release upload "$BAD_TAG" out/latest.json --repo "$GITHUB_REPOSITORY" --clobber
       - name: 把坏版本标记为 pre-release（避免成为 latest）
         env:
           GH_TOKEN: ${{ github.token }}
           BAD_TAG: ${{ inputs.bad_tag }}
         run: |
-          gh release edit "$BAD_TAG" --prerelease
+          set -euo pipefail
+          gh release edit "$BAD_TAG" --repo "$GITHUB_REPOSITORY" --prerelease
       - name: 输出回滚说明
         env:
           BAD_TAG: ${{ inputs.bad_tag }}
