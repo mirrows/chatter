@@ -76,6 +76,7 @@
 5. **Windows 免安装版不提供自动更新**：`chatters.exe` 没有 NSIS 安装目录，Tauri updater 的安装步骤无法就地替换；设置页隐藏「检查更新」并提示到 Releases 手动下载（2026-11-30）。
 6. **macOS 与 Android 只做手动更新引导**：不购买 Apple Developer Program（无 Developer ID/公证），macOS 不接入 updater；Android 受系统安装确认限制，无法静默更新。两者设置页均提供「打开发布页」，用系统浏览器跳转 GitHub Releases（2026-12-03）。
 7. **Linux 只支持 AppImage 自动更新**：deb/rpm 安装需要 `pkexec`/sudo 授权，不做静默更新；UI 引导到 Releases 手动下载（2026-12-03）。
+8. **服务器回滚信号 + 本地备份静默回滚（2026-12-03）**：Rollback Release 在 good/bad 两个 Release 的 `latest.json` 写入 `rollback.badVersions` / `rollback.targetVersion`；新版本启动后读取自身 tag（失败回退到 latest），命中坏版本且本地有备份时调用本地回滚并重启。没有备份时提示手动安装。**旧版本没有这段逻辑，无法远程静默回退。**
 
 ## 5. 待决策：与现有流程/文档不一致的点
 

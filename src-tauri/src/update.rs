@@ -22,6 +22,31 @@ use std::path::{Path, PathBuf};
 /// 连续多少次启动未确认健康就自动回滚。
 pub const MAX_UNCONFIRMED_STARTS: u32 = 2;
 
+/// latest.json 中的服务器回滚信号（v3）。
+///
+/// Rollback Release 会把它写入 bad/good 两个 Release 的 latest.json：
+/// `{ "badVersions": ["1.0.0-rc.3"], "targetVersion": "1.0.0-rc.2" }`。
+/// 客户端只在当前版本命中 `badVersions` 时，才使用本地备份静默回滚。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RollbackSignal {
+    /// 被标记为有问题的版本列表（不带 `v` 前缀）。
+    #[serde(default)]
+    pub bad_versions: Vec<String>,
+    /// 回滚目标版本（本地备份对应的版本）。
+    pub target_version: String,
+}
+
+impl RollbackSignal {
+    /// 当前版本是否命中回滚名单（兼容输入带 `v` 前缀）。
+    pub fn applies_to(&self, current_version: &str) -> bool {
+        let current = current_version.trim_start_matches('v');
+        self.bad_versions
+            .iter()
+            .any(|version| version.trim_start_matches('v') == current)
+    }
+}
+
 /// 当前需要备份/替换的可执行文件路径。
 ///
 /// Linux AppImage 运行时 `/proc/self/exe` 指向挂载目录里的二进制（只读），
@@ -412,6 +437,20 @@ mod tests {
         assert_eq!(fs::read(guard.backup_path()).unwrap(), b"version-1");
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// 服务器回滚信号：只匹配 badVersions，兼容 v 前缀。
+    #[test]
+    fn rollback_signal_matches_bad_versions() {
+        let signal = RollbackSignal {
+            bad_versions: vec!["1.0.0-rc.3".into(), "v1.0.0-rc.1".into()],
+            target_version: "1.0.0-rc.2".into(),
+        };
+
+        assert!(signal.applies_to("1.0.0-rc.3"));
+        assert!(signal.applies_to("v1.0.0-rc.1"));
+        assert!(!signal.applies_to("1.0.0-rc.2"));
+        assert!(!signal.applies_to("1.0.0-rc.4"));
     }
 
     /// 异常：pending.json 损坏时视为 Clean（不阻塞启动）。

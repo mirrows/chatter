@@ -7,6 +7,7 @@ import type { UpdateStatus } from "../../src/api/types";
 const api = vi.hoisted(() => ({
   isTauri: vi.fn(),
   getUpdateStatus: vi.fn(),
+  getRollbackSignal: vi.fn(),
   checkForUpdate: vi.fn(),
   downloadAndInstall: vi.fn(),
   prepareUpdate: vi.fn(),
@@ -20,6 +21,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../../src/api/update", () => ({
   RELEASES_URL: "https://example.test/releases",
   getUpdateStatus: api.getUpdateStatus,
+  getRollbackSignal: api.getRollbackSignal,
   checkForUpdate: api.checkForUpdate,
   downloadAndInstall: api.downloadAndInstall,
   prepareUpdate: api.prepareUpdate,
@@ -67,6 +69,7 @@ describe("updater store", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
+    api.getRollbackSignal.mockResolvedValue(null);
     vi.useFakeTimers();
   });
 
@@ -172,6 +175,42 @@ describe("updater store", () => {
     expect(store.isLinuxManual).toBe(true);
     expect(store.phase).toBe("unsupported");
     expect(api.checkForUpdate).not.toHaveBeenCalled();
+  });
+
+  it("init 命中服务器回滚信号且有本地备份时静默回滚并重启（v3）", async () => {
+    api.isTauri.mockReturnValue(true);
+    api.getUpdateStatus.mockResolvedValue(status({ backupAvailable: true }));
+    api.getRollbackSignal.mockResolvedValue({
+      badVersions: ["1.0.0"],
+      targetVersion: "0.9.0",
+    });
+    api.rollbackUpdate.mockResolvedValue(undefined);
+    api.relaunchApp.mockResolvedValue(undefined);
+
+    const store = useUpdaterStore();
+    await store.init();
+
+    expect(api.rollbackUpdate).toHaveBeenCalledTimes(1);
+    expect(api.relaunchApp).toHaveBeenCalledTimes(1);
+    expect(api.checkForUpdate).not.toHaveBeenCalled();
+    expect(useMessageStore().visible).toHaveLength(0);
+  });
+
+  it("服务器回滚信号命中但无本地备份时不回滚，提示手动安装（v3）", async () => {
+    api.isTauri.mockReturnValue(true);
+    api.getUpdateStatus.mockResolvedValue(status({ backupAvailable: false }));
+    api.getRollbackSignal.mockResolvedValue({
+      badVersions: ["1.0.0"],
+      targetVersion: "0.9.0",
+    });
+
+    const store = useUpdaterStore();
+    await store.init();
+
+    expect(api.rollbackUpdate).not.toHaveBeenCalled();
+    expect(useMessageStore().visible.map((item) => item.text)).toContain(
+      "当前版本已被标记为需要回滚，但本地没有可用的旧版本备份，请到 Releases 手动安装上一版本",
+    );
   });
 
   it("init 提示上次回滚并清除记录（v3）", async () => {

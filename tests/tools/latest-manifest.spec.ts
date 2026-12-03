@@ -1,5 +1,6 @@
 // latest.json 生成/合并脚本单测（对应 tools/generate-linux-latest.mjs 与 tools/merge-latest.mjs）。
 import { describe, it, expect } from "vitest";
+import { addRollbackSignal } from "../../tools/add-rollback-signal.mjs";
 import { buildLinuxManifest } from "../../tools/generate-linux-latest.mjs";
 import { mergeManifests } from "../../tools/merge-latest.mjs";
 
@@ -47,6 +48,29 @@ describe("latest manifest tools", () => {
         repository: "",
       }),
     ).toThrow(/repository/);
+  });
+
+  it("给 good latest.json 添加回滚信号，并去掉坏版本 tag 的 v 前缀", () => {
+    const updated = addRollbackSignal(
+      {
+        version: "1.0.0-rc.2",
+        platforms: { "windows-x86_64": { signature: "s", url: "https://example.test/app.exe" } },
+      },
+      "v1.0.0-rc.3",
+    );
+
+    expect(updated.rollback).toEqual({
+      badVersions: ["1.0.0-rc.3"],
+      targetVersion: "1.0.0-rc.2",
+    });
+    expect(updated.version).toBe("1.0.0-rc.2");
+  });
+
+  it("重复回滚时合并坏版本列表，不覆盖历史", () => {
+    const first = addRollbackSignal({ version: "1.0.0-rc.2" }, "v1.0.0-rc.3");
+    const second = addRollbackSignal(first, "v1.0.0-rc.4");
+
+    expect(second.rollback?.badVersions).toEqual(["1.0.0-rc.3", "1.0.0-rc.4"]);
   });
 
   it("合并 Windows 与 Linux 的平台条目", () => {

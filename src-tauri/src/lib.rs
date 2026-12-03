@@ -570,6 +570,7 @@ pub fn run() -> Result<(), tauri::Error> {
             commands::reveal_transfer_file,
             commands::save_transfer_as,
             commands::get_update_status,
+            commands::get_rollback_signal,
             commands::prepare_update,
             commands::cancel_update,
             commands::confirm_update_healthy,

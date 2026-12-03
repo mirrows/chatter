@@ -206,6 +206,14 @@ export interface PathSendResult {
   transfer: TransferInfo | null;
 }
 
+/** 服务器回滚信号（v3，与 Rust `RollbackSignalDto` 对应）。 */
+export interface RollbackSignal {
+  /** 被标记为有问题的版本列表。 */
+  badVersions: string[];
+  /** 回滚目标版本（本地备份对应的版本）。 */
+  targetVersion: string;
+}
+
 /** 更新状态（v3，与 Rust `UpdateStatusDto` 对应）。 */
 export interface UpdateStatus {
   /** 当前运行版本（`tauri.conf.json` 的 version）。 */
