@@ -152,6 +152,8 @@ const zhCN = {
   "update.installing": "正在安装更新，完成后自动重启…",
   "update.failed": "更新失败：{reason}",
   "update.rolledBack": "新版本 {from} 无法正常启动，已自动回滚到 {to}",
+  "update.rollbackNoBackup":
+    "当前版本已被标记为需要回滚，但本地没有可用的旧版本备份，请到 Releases 手动安装上一版本",
   "update.rollingBack": "正在回滚，应用将重新启动…",
   "update.notSupported": "当前平台请手动下载安装包",
 } as const;
