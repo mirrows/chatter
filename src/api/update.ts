@@ -8,8 +8,23 @@ import type { Update } from "@tauri-apps/plugin-updater";
 import type { AvailableUpdate, UpdateStatus } from "./types";
 import { isTauri } from "./tauri";
 
-/** Releases 页面（Android 手动下载 / 桌面检查失败时的兜底入口）。 */
+/** Releases 页面（Android / macOS / deb/rpm 手动下载入口）。 */
 export const RELEASES_URL = "https://github.com/mirrows/chatter/releases";
+
+/**
+ * 用系统浏览器打开 Releases 页面（v3）。
+ *
+ * Android 由 opener 插件走 `ACTION_VIEW`；macOS/Linux/Windows 使用系统默认浏览器。
+ * 浏览器开发环境（非 Tauri）退回 `window.open`。
+ */
+export async function openReleases(): Promise<void> {
+  if (!isTauri()) {
+    window.open(RELEASES_URL, "_blank", "noopener,noreferrer");
+    return;
+  }
+  const { openUrl } = await import("@tauri-apps/plugin-opener");
+  await openUrl(RELEASES_URL);
+}
 
 /** 待安装的更新句柄（含插件原始对象）。 */
 export interface UpdateHandle {

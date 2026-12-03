@@ -204,7 +204,7 @@ git push origin v1.0.0-rc.2
 | ------------ | ------------------------------------------------------------------ |
 | `tag`        | 如 `v1.0.0-rc.2`（必须基于最新 main）                              |
 | `prerelease` | 勾选后不参与 `releases/latest`，**不会触发自动更新**（仅做测试包） |
-| `targets`    | `all` / `windows` / `android` / `macos`：只跑一侧用于快速重试      |
+| `targets`    | `all` / `windows` / `android` / `macos` / `linux`：只跑一侧用于快速重试 |
 
 ### 产物
 
@@ -214,7 +214,8 @@ git push origin v1.0.0-rc.2
 | `chatters.exe`                                        | 绿色免安装版                                                    |
 | `Chatters-arm64-release.apk`                          | Android arm64（release keystore 签名，首次安装需卸载 debug 包） |
 | `Chatters-<version>-macos-universal.dmg` / `.app.zip` | macOS universal（未签名，首次打开需「仍要打开」）               |
-| `*.exe.sig`、`latest.json`                            | Tauri 自动更新签名与清单（配置了签名密钥时生成）                |
+| `Chatters_<version>_amd64.AppImage`                   | Linux AppImage（可直接运行；自动更新需放在可写目录）            |
+| `*.exe.sig`、`*.AppImage.tar.gz(.sig)`、`latest.json` | Tauri 自动更新资产与合并清单（配置了签名密钥时生成）            |
 | `SHA256SUMS.txt`                                      | 全部产物的 SHA-256                                              |
 
 ### 自动更新（桌面端）
@@ -233,11 +234,19 @@ git push origin v1.0.0-rc.2
 > **prerelease 与更新**：GitHub 的 `/releases/latest` 不包含 pre-release；勾选 `prerelease`
 > 的发布不会被客户端看到，不会触发更新。要验证自动更新请**不勾选**（当前 rc.2 为 Latest）。
 >
-> **平台范围**：目前只有 Windows 生成 updater 产物（`.exe.sig` + `latest.json`）；
-> macOS 自动更新尚未接入（DMG 仅安装包，不含 updater 清单）。
+> **平台范围**：
 >
-> **Windows 免安装版**：`chatters.exe` 没有 NSIS 安装目录，Tauri updater 无法就地安装；
-> 设置页会隐藏「检查更新」并提示到 Releases 手动下载（安装版支持自动更新）。
+> - **Windows 安装版**：自动更新（NSIS 就地替换）；
+> - **Linux AppImage**：自动更新（替换当前 AppImage；文件需可写，运行需 FUSE）；
+> - **macOS**：未购买 Apple Developer Program，不做签名/公证，因此不接入自动更新；
+>   设置页「打开发布页」跳转 GitHub Releases 手动下载 DMG；
+> - **Android**：系统安装 APK 必须用户确认，不做静默更新；设置页「打开发布页」跳转
+>   Releases 下载 APK 覆盖安装；
+> - **Linux deb/rpm**：Tauri 安装需要管理员授权，UI 同样引导手动下载；
+> - **Windows 免安装版**：`chatters.exe` 没有 NSIS 安装目录，Tauri updater 无法就地安装；
+>   设置页会隐藏「检查更新」并提示到 Releases 手动下载（安装版支持自动更新）。
+>
+> `latest.json` 由 Windows 与 Linux job 各自生成平台片段，publish 阶段合并为一份。
 
 > 未配置 `TAURI_SIGNING_PRIVATE_KEY` 时，Release workflow 自动改用
 > `--config '{"bundle":{"createUpdaterArtifacts":false}}'` 构建普通安装包（不产出
@@ -245,10 +254,13 @@ git push origin v1.0.0-rc.2
 
 ### 自动回滚
 
-1. 安装更新前把当前 `chatters.exe` 备份到 `<app_data>/update/previous.exe` 并写 `pending.json`；
+1. 安装更新前把当前可执行文件（Windows `chatters.exe` / Linux AppImage）备份到
+   `<app_data>/update/previous.exe` 并写 `pending.json`；
 2. 新版本启动 8 秒后前端确认健康 → 删除 `pending.json`；
 3. 连续 **2 次**启动都未确认（Rust panic / 前端白屏 / 秒退）→ 下次启动自动用备份覆盖并重启旧版本，界面提示一次；
-4. 设置页「版本与更新 → 回滚到上一版本」可手动回滚（有备份时显示）。
+4. 设置页「版本与更新 → 回滚到上一版本」可手动回滚（Windows 安装版 / Linux AppImage，有备份时显示）。
+
+> macOS 与 Android 为手动更新，不提供本地自动回滚。
 
 ### 撤销一次有问题的发布
 

@@ -253,14 +253,19 @@
         <p class="hint" data-testid="settings-update-unsupported">
           {{ updateHint }}
         </p>
-        <button
-          type="button"
-          class="secondary"
-          data-testid="settings-copy-releases"
-          @click="copyReleases"
-        >
-          {{ t("settings.copyReleasesLink") }}
-        </button>
+        <div class="field-row">
+          <button type="button" data-testid="settings-open-releases" @click="openReleasesPage">
+            {{ t("settings.openReleases") }}
+          </button>
+          <button
+            type="button"
+            class="secondary"
+            data-testid="settings-copy-releases"
+            @click="copyReleases"
+          >
+            {{ t("settings.copyReleasesLink") }}
+          </button>
+        </div>
       </template>
     </div>
   </section>
@@ -268,7 +273,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, watch } from "vue";
-import { RELEASES_URL } from "../api/update";
+import { openReleases, RELEASES_URL } from "../api/update";
 import { usePlatform } from "../composables/usePlatform";
 import { t } from "../i18n";
 import { confirmDialog } from "../stores/confirm";
@@ -283,9 +288,10 @@ const errorLog = useErrorLogStore();
 const updater = useUpdaterStore();
 const { isAndroid } = usePlatform();
 
-/** 不支持自动更新时的提示：免安装版 / 其他桌面平台 / 移动端各一句。 */
+/** 不支持自动更新时的提示：免安装版 / Linux 非 AppImage / 其他桌面平台 / 移动端。 */
 const updateHint = computed(() => {
   if (updater.isPortable) return t("settings.portableHint");
+  if (updater.isLinuxManual) return t("settings.linuxManualHint");
   if (updater.isDesktop) return t("settings.desktopManualHint");
   return t("settings.releasesHint");
 });
@@ -384,6 +390,15 @@ async function rollbackUpdate() {
     confirmText: t("common.ok"),
   });
   if (confirmed) await updater.rollback();
+}
+
+/** 手动更新：用系统浏览器打开 GitHub Releases（Android / macOS / deb/rpm）。 */
+async function openReleasesPage() {
+  try {
+    await openReleases();
+  } catch {
+    message.error(t("settings.openReleasesFailed"));
+  }
 }
 
 /** 移动端：复制 Releases 链接，用户到浏览器下载 APK。 */

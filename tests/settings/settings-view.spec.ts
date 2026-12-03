@@ -41,6 +41,7 @@ const updateApi = vi.hoisted(() => ({
   rollbackUpdate: vi.fn(),
   ackRollback: vi.fn(),
   relaunchApp: vi.fn(),
+  openReleases: vi.fn(),
 }));
 
 vi.mock("../../src/api/update", () => ({
@@ -54,6 +55,7 @@ import { useConfirmStore } from "../../src/stores/confirm";
 import { useDeviceStore } from "../../src/stores/devices";
 import { useMessageStore } from "../../src/stores/message";
 import { useSettingsStore } from "../../src/stores/settings";
+import { useUpdaterStore } from "../../src/stores/updater";
 
 const settings = {
   deviceId: "self-1",
@@ -79,6 +81,7 @@ describe("Settings view", () => {
       currentVersion: "1.0.0",
       platform: "windows",
       portable: false,
+      bundle: "nsis",
       backupAvailable: false,
       pending: null,
       lastRollback: null,
@@ -238,6 +241,7 @@ describe("Settings view", () => {
       currentVersion: "1.0.0",
       platform: "windows",
       portable: true,
+      bundle: "none",
       backupAvailable: false,
       pending: null,
       lastRollback: null,
@@ -248,6 +252,58 @@ describe("Settings view", () => {
     expect(wrapper.find('[data-testid="settings-check-update"]').exists()).toBe(false);
     expect(wrapper.get('[data-testid="settings-update-unsupported"]').text()).toContain("免安装版");
     expect(wrapper.find('[data-testid="settings-copy-releases"]').exists()).toBe(true);
+  });
+
+  it("Linux AppImage 显示检查更新；deb 引导手动下载（v3）", async () => {
+    updateApi.getUpdateStatus.mockResolvedValue({
+      currentVersion: "1.0.0",
+      platform: "linux",
+      portable: false,
+      bundle: "appimage",
+      backupAvailable: false,
+      pending: null,
+      lastRollback: null,
+    });
+    const appImage = mount(Settings);
+    await flushPromises();
+    expect(appImage.find('[data-testid="settings-check-update"]').exists()).toBe(true);
+    expect(appImage.find('[data-testid="settings-update-unsupported"]').exists()).toBe(false);
+
+    // 同一个 Pinia 实例下 updater.init 只执行一次；重置后让第二次 mount 重新读取状态。
+    useUpdaterStore().reset();
+    updateApi.getUpdateStatus.mockResolvedValue({
+      currentVersion: "1.0.0",
+      platform: "linux",
+      portable: false,
+      bundle: "deb",
+      backupAvailable: false,
+      pending: null,
+      lastRollback: null,
+    });
+    const deb = mount(Settings);
+    await flushPromises();
+    expect(deb.find('[data-testid="settings-check-update"]').exists()).toBe(false);
+    expect(deb.get('[data-testid="settings-update-unsupported"]').text()).toContain("AppImage");
+  });
+
+  it("不支持自动更新时打开发布页调用系统浏览器（Android/macOS）", async () => {
+    updateApi.getUpdateStatus.mockResolvedValue({
+      currentVersion: "1.0.0",
+      platform: "android",
+      portable: false,
+      bundle: "none",
+      backupAvailable: false,
+      pending: null,
+      lastRollback: null,
+    });
+    updateApi.openReleases.mockResolvedValue(undefined);
+    const wrapper = mount(Settings);
+    await flushPromises();
+
+    await wrapper.get('[data-testid="settings-open-releases"]').trigger("click");
+    await flushPromises();
+
+    expect(updateApi.openReleases).toHaveBeenCalledTimes(1);
   });
 
   it("打开下载目录按钮调用命令；Android 隐藏（v3 需求 6）", async () => {

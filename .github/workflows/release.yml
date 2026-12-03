@@ -21,6 +21,7 @@ on:
           - windows
           - android
           - macos
+          - linux
         default: all
   push:
     tags: ["v*"]
@@ -88,8 +89,8 @@ jobs:
     name: windows (NSIS + exe)
     runs-on: windows-latest
     needs: prepare
-    # tag 推送时 inputs.targets 为空 → 两侧都跑；手动触发时可只跑一侧。
-    if: ${{ inputs.targets != 'android' && inputs.targets != 'macos' }}
+    # tag 推送时 inputs.targets 为空 → 所有目标都跑；手动触发时可只跑一侧。
+    if: ${{ inputs.targets != 'android' && inputs.targets != 'macos' && inputs.targets != 'linux' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -165,7 +166,7 @@ jobs:
     name: android (arm64 APK)
     runs-on: ubuntu-latest
     needs: prepare
-    if: ${{ inputs.targets != 'windows' && inputs.targets != 'macos' }}
+    if: ${{ inputs.targets != 'windows' && inputs.targets != 'macos' && inputs.targets != 'linux' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -255,8 +256,8 @@ jobs:
     name: macos (universal dmg + app)
     runs-on: macos-latest
     needs: prepare
-    # tag 推送时 inputs.targets 为空 → 与 windows/android 一起跑；手动触发可只跑 macos。
-    if: ${{ inputs.targets != 'windows' && inputs.targets != 'android' }}
+    # tag 推送时 inputs.targets 为空 → 与 windows/android/linux 一起跑；手动触发可只跑 macos。
+    if: ${{ inputs.targets != 'windows' && inputs.targets != 'android' && inputs.targets != 'linux' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -297,40 +298,125 @@ jobs:
           name: macos-packages
           path: src-tauri/target/macos/*
 
+  linux:
+    name: linux (AppImage)
+    runs-on: ubuntu-22.04
+    needs: prepare
+    if: ${{ inputs.targets != 'windows' && inputs.targets != 'android' && inputs.targets != 'macos' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.2"
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: linux-appimage
+      - name: 安装 Linux 系统依赖（AppImage 打包需要 FUSE 与 linuxdeploy）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            build-essential \
+            curl wget file patchelf libfuse2
+      - run: npm ci
+
+      - name: tauri build（AppImage + 更新签名）
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            npx tauri build --bundles appimage
+          else
+            echo "updater signing key not configured - building without updater artifacts"
+            npx tauri build --bundles appimage --config src-tauri/tauri.ci.conf.json
+          fi
+
+      - name: 收集 AppImage、更新包与 latest.json
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          DIST=dist
+          mkdir -p "$DIST"
+          # AppImage 本身（手动下载）与 updater 使用的 .AppImage.tar.gz + .sig。
+          # 用 find 兼容不同 Tauri CLI 版本的产物目录层级。
+          find src-tauri/target/release/bundle -maxdepth 3 -type f -name '*.AppImage*' \
+            -exec cp {} "$DIST"/ \;
+
+          TAR="$(find "$DIST" -maxdepth 1 -type f -name '*.AppImage.tar.gz' | head -1 || true)"
+          if [ -n "$TAR" ] && [ -f "$TAR.sig" ]; then
+            node tools/generate-linux-latest.mjs "$TAR" "$RELEASE_TAG"
+          else
+            echo "no AppImage updater artifact (signing key not configured) - skip latest.json"
+          fi
+
+          (cd "$DIST" && sha256sum * | tee SHA256SUMS.txt)
+          ls -lh "$DIST"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: dist/*
+
   publish:
     name: publish release
-    needs: [prepare, windows, android, macos]
+    needs: [prepare, windows, android, macos, linux]
     # 只跑一侧时其余 job 为 skipped：只要至少一侧成功就发布。
-    if: ${{ always() && !cancelled() && (needs.windows.result == 'success' || needs.android.result == 'success' || needs.macos.result == 'success') }}
+    if: ${{ always() && !cancelled() && (needs.windows.result == 'success' || needs.android.result == 'success' || needs.macos.result == 'success' || needs.linux.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
+      # publish 需要仓库里的 tools/merge-latest.mjs 合并多平台清单。
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - name: 汇总产物（合并 SHA256SUMS，避免不同 job 的同名文件互相覆盖）
+      - name: 汇总产物（合并 SHA256SUMS 与 latest.json，避免同名文件互相覆盖）
         run: |
+          set -euo pipefail
           mkdir -p release
-          find artifacts -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.sig' -o -name 'latest.json' -o -name '*.dmg' -o -name '*.app.zip' \) -exec cp {} release/ \;
+          # latest.json 单独合并，不直接 cp（Windows 与 Linux job 各有一份）。
+          find artifacts -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.sig' -o -name '*.dmg' -o -name '*.app.zip' -o -name '*.AppImage' -o -name '*.AppImage.tar.gz' \) -exec cp {} release/ \;
+          LATEST_FILES=$(find artifacts -name latest.json -type f)
+          if [ -n "$LATEST_FILES" ]; then
+            node tools/merge-latest.mjs release/latest.json $LATEST_FILES
+          else
+            echo "no latest.json (updater signing key not configured)"
+          fi
           find artifacts -name 'SHA256SUMS.txt' -exec cat {} + | sort -u > release/SHA256SUMS.txt
           ls -l release
           cat release/SHA256SUMS.txt
-      - name: 修正 latest.json 下载地址（指向本次 Release 资产）
+      - name: 修正 Windows latest.json 下载地址（只改 windows-x86_64）
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
+          set -euo pipefail
           if [ ! -f release/latest.json ]; then
             echo "no latest.json (updater signing key not configured) - skipping"
             exit 0
           fi
           SETUP=$(ls release/*setup.exe 2>/dev/null | head -1 || true)
           if [ -z "$SETUP" ]; then
-            echo "no windows installer in this release - skipping latest.json URL rewrite"
+            echo "no windows installer in this release - skipping windows URL rewrite"
             cat release/latest.json
             exit 0
           fi
           ASSET=$(basename "$SETUP")
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
-          jq --arg url "$URL" '.platforms |= with_entries(.value.url = $url)' release/latest.json > latest.tmp
+          jq --arg url "$URL" \
+            'if .platforms["windows-x86_64"] then .platforms["windows-x86_64"].url = $url else . end' \
+            release/latest.json > latest.tmp
           mv latest.tmp release/latest.json
           cat release/latest.json
       - name: 发布到 GitHub Releases

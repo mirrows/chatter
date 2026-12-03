@@ -22,6 +22,18 @@ use std::path::{Path, PathBuf};
 /// 连续多少次启动未确认健康就自动回滚。
 pub const MAX_UNCONFIRMED_STARTS: u32 = 2;
 
+/// 当前需要备份/替换的可执行文件路径。
+///
+/// Linux AppImage 运行时 `/proc/self/exe` 指向挂载目录里的二进制（只读），
+/// 真正的可更新文件由 `APPIMAGE` 环境变量给出；其余平台使用 `current_exe`。
+pub fn update_executable_path() -> std::io::Result<PathBuf> {
+    #[cfg(target_os = "linux")]
+    if let Some(appimage) = std::env::var_os("APPIMAGE") {
+        return Ok(PathBuf::from(appimage));
+    }
+    std::env::current_exe()
+}
+
 /// 待确认的更新记录（`pending.json`）。
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PendingUpdate {
@@ -215,8 +227,37 @@ fn schedule_replace_and_restart(exe: &Path, backup: &Path) -> Result<(), String>
         .map_err(|e| format!("启动回滚脚本失败：{e}"))
 }
 
-/// 非 Windows 桌面暂未实现就地回滚（后续 macOS/Linux 打包时补）。
-#[cfg(not(windows))]
+/// Linux（AppImage）：等待当前进程退出 → 用备份覆盖 AppImage → 重新启动。
+///
+/// AppImage 是单个可执行文件，备份/覆盖与 Windows exe 一致；deb/rpm 不会走到这里
+/// （前端只对 AppImage 开放自动更新与回滚）。
+#[cfg(target_os = "linux")]
+fn schedule_replace_and_restart(exe: &Path, backup: &Path) -> Result<(), String> {
+    use std::process::Command;
+
+    /// POSIX shell 单引号转义。
+    fn quote(path: &Path) -> String {
+        format!("'{}'", path.to_string_lossy().replace('\'', "'\\''"))
+    }
+    // 先复制到同目录临时文件，再用 mv 原子替换；避免手动回滚时新进程已在运行，
+    // 直接 cp 覆盖目标导致 ETXTBSY。
+    let tmp = backup.with_extension("rollback");
+    let script = format!(
+        "sleep 1.5; cp -f -- {backup} {tmp}; chmod +x -- {tmp}; \
+         mv -f -- {tmp} {exe}; nohup {exe} >/dev/null 2>&1 &",
+        backup = quote(backup),
+        tmp = quote(&tmp),
+        exe = quote(exe)
+    );
+    Command::new("sh")
+        .args(["-c", &script])
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("启动回滚脚本失败：{e}"))
+}
+
+/// macOS 未实现自动更新（未购买 Developer ID），不会走到本地回滚。
+#[cfg(all(not(windows), not(target_os = "linux")))]
 fn schedule_replace_and_restart(_exe: &Path, _backup: &Path) -> Result<(), String> {
     Err("当前平台暂不支持自动回滚".to_string())
 }

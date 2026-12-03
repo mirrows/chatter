@@ -110,7 +110,9 @@ pub fn run() -> Result<(), tauri::Error> {
 
     let builder = builder
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_notification::init());
+        .plugin(tauri_plugin_notification::init())
+        // 手动更新入口：用系统浏览器打开 GitHub Releases（Android 走 ACTION_VIEW）。
+        .plugin(tauri_plugin_opener::init());
 
     // Android 原生能力插件（M9）：MulticastLock / SAF / 前台服务。
     #[cfg(target_os = "android")]
@@ -211,7 +213,7 @@ pub fn run() -> Result<(), tauri::Error> {
             // 先用备份的旧版本覆盖并重启（当前进程无法覆盖自身 exe）。
             let update_guard = update::UpdateGuard::open(
                 app.path().app_data_dir()?.join("update"),
-                std::env::current_exe()?,
+                update::update_executable_path()?,
             );
             if let update::StartupOutcome::RollbackRequired(pending) = update_guard.on_startup() {
                 log::warn!(

@@ -208,9 +208,10 @@ bash tools/build-macos-dmg.sh --target universal-apple-darwin
 - 未签名产物分发时，接收方需右键 →「打开」，或执行
   `xattr -dr com.apple.quarantine /Applications/Chatters.app`；
 - 正式签名/公证（Developer ID + notarytool）属于发布项，见 `requirements/17-v3-followups.md` §1.3；
+- **不接入自动更新**：未购买 Apple Developer Program，客户端设置页只提供「打开发布页」手动下载；
 - GitHub Actions：
   - `ci.yml` 的 `macos` job（手动触发）只构建并上传 artifact `chatters-macos-universal`；
-  - `release.yml` 的 `macos` job（tag / 手动触发）与 Windows / Android 一起发布到 Releases。
+  - `release.yml` 的 `macos` job（tag / 手动触发）与 Windows / Android / Linux 一起发布到 Releases。
 
 **本机实测（2026-11-21）**：
 
