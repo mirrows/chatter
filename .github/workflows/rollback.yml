@@ -1,10 +1,11 @@
 name: Rollback Release
 
-# 服务端回滚（v3）：把某个已发布版本的 latest.json 指回上一个已知良好版本。
+# 服务端回滚（v3）：把 latest.json 指回上一个已知良好版本，并写入 rollback 信号。
 #
 # 作用范围：
-# - 尚未升级的客户端再次检查更新时，看到的是旧版本号 → 不会升级到坏版本；
-# - 已经升级的客户端靠本地自动回滚（连续两次启动未确认健康 → 用备份覆盖）。
+# - 尚未升级的客户端看到旧版本号 → 不会升级到坏版本；
+# - 新版本客户端（包含回滚信号逻辑）启动时命中 badVersions 且有本地备份 → 静默本地回滚；
+# - 旧版本客户端没有信号逻辑，仍靠本地自动回滚（连续两次启动未确认健康）或手动处理。
 #
 # 用法：Actions -> Rollback Release -> Run workflow，填 bad_tag（坏版本）与 good_tag（回滚目标）。
 on:
@@ -25,7 +26,8 @@ jobs:
     name: re-point latest.json
     runs-on: ubuntu-latest
     steps:
-      - name: 下载旧版本的 latest.json
+      - uses: actions/checkout@v4
+      - name: 下载旧版本的 latest.json 并写入回滚信号
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -37,16 +39,21 @@ jobs:
             echo "::error::bad_tag 与 good_tag 不能相同"
             exit 1
           fi
-          # workflow 没有 checkout，必须显式指定 --repo，否则 gh 无法推断仓库。
           mkdir -p out
           gh release download "$GOOD_TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir out
+          # 把 bad 版本写入 rollback.badVersions；客户端命中后使用本地备份静默回滚。
+          node tools/add-rollback-signal.mjs out/latest.json "$BAD_TAG"
           cat out/latest.json
-      - name: 覆盖坏版本的 latest.json
+      - name: 把回滚信号写回 good / bad 两个 Release
         env:
           GH_TOKEN: ${{ github.token }}
           BAD_TAG: ${{ inputs.bad_tag }}
+          GOOD_TAG: ${{ inputs.good_tag }}
         run: |
           set -euo pipefail
+          # 写回 good：bad 被标记 pre-release 后，latest 会指向 good，客户端可读到信号。
+          gh release upload "$GOOD_TAG" out/latest.json --repo "$GITHUB_REPOSITORY" --clobber
+          # 写回 bad：客户端也会优先读自己版本 tag 的 latest.json，避免依赖 latest 指针。
           gh release upload "$BAD_TAG" out/latest.json --repo "$GITHUB_REPOSITORY" --clobber
       - name: 把坏版本标记为 pre-release（避免成为 latest）
         env:
@@ -61,6 +68,6 @@ jobs:
           GOOD_TAG: ${{ inputs.good_tag }}
         run: |
           {
-            echo "latest.json 已指回 ${GOOD_TAG}；${BAD_TAG} 已标记为 pre-release。"
-            echo "已升级的用户会在下次启动失败两次后自动回滚到本地备份版本。"
+            echo "latest.json 已指回 ${GOOD_TAG}，并写入 rollback 信号；${BAD_TAG} 已标记为 pre-release。"
+            echo "装有本地备份的故障版本会在下次启动时静默回滚；无备份的版本会提示手动下载。"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -269,10 +269,27 @@ Actions → **Rollback Release** → Run workflow：
 - `bad_tag`：有问题的 tag
 - `good_tag`：上一个已知良好的 tag
 
-工作流会用旧版本的 `latest.json` 覆盖坏版本，并把坏版本标记为 pre-release：
+工作流会把 `rollback` 信号写入 `latest.json`（同时写回 good / bad 两个 Release）：
+
+```json
+{
+  "version": "1.0.0-rc.2",
+  "rollback": {
+    "badVersions": ["1.0.0-rc.3"],
+    "targetVersion": "1.0.0-rc.2"
+  }
+}
+```
+
+并把坏版本标记为 pre-release：
 
 - 尚未升级的用户检查更新时看到旧版本号 → 不会被引导升级；
-- 已升级的用户由客户端本地自动回滚兜底。
+- 装有本地备份的 `badVersions` 客户端，下次启动读取到自己版本 tag 或 latest 的 `latest.json` 后：
+  - 有 `previous.exe` / AppImage 备份 → **静默本地回滚并重启**，不弹确认；
+  - 没有备份 → 轻提示到 Releases 手动安装上一版本。
+- 当前 `1.0.0-rc.3` 等**已发布且未包含该信号逻辑的旧版本**无法被服务端改变行为，仍需手动回滚或重新安装。
+
+> 本机制从**包含该逻辑的版本**开始生效；`rollback` 字段不会影响 Tauri updater 的正常升级比较。
 
 ## 开发与验证
 

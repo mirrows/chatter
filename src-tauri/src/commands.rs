@@ -15,7 +15,7 @@ use crate::storage::{now_millis, History, HistoryStore, StoredMessage, StoredTra
 use crate::transfer::{
     TransferDirection, TransferInfo, TransferKind, TransferManager, TransferState,
 };
-use crate::update::UpdateGuard;
+use crate::update::{RollbackSignal, UpdateGuard};
 use serde::{Deserialize, Serialize};
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
@@ -1732,6 +1732,123 @@ pub struct UpdateRollbackDto {
     pub at: i64,
 }
 
+/// 服务器回滚信号（latest.json 的 `rollback` 字段）。
+#[derive(Debug, Deserialize)]
+struct LatestManifest {
+    /// 没有回滚信号时缺省。
+    #[serde(default)]
+    rollback: Option<RollbackSignal>,
+}
+
+/// 服务器回滚信号 DTO（与前端 `RollbackSignal` 对应）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RollbackSignalDto {
+    /// 被标记为有问题的版本。
+    pub bad_versions: Vec<String>,
+    /// 回滚目标版本。
+    pub target_version: String,
+}
+
+/// 最新正式版清单地址（与 tauri.conf.json 的 updater endpoint 保持一致）。
+const UPDATE_MANIFEST_LATEST: &str =
+    "https://github.com/mirrows/chatter/releases/latest/download/latest.json";
+/// 按当前版本 tag 读取清单的地址前缀；Rollback Release 会把信号同时写到坏版本 Release。
+const UPDATE_MANIFEST_TAG_BASE: &str = "https://github.com/mirrows/chatter/releases/download";
+
+/// 读取并解析一个 latest.json；网络/格式错误只记录日志，不阻塞启动。
+async fn fetch_latest_manifest(client: &reqwest::Client, url: &str) -> Option<LatestManifest> {
+    let response = match client.get(url).send().await {
+        Ok(response) => response,
+        Err(error) => {
+            log::debug!("failed to fetch update manifest {url}: {error}");
+            return None;
+        }
+    };
+    if !response.status().is_success() {
+        log::debug!("update manifest {url} returned HTTP {}", response.status());
+        return None;
+    }
+    // Windows PowerShell 生成的 latest.json 可能带 UTF-8 BOM，serde_json 不接受。
+    let body = match response.text().await {
+        Ok(body) => body,
+        Err(error) => {
+            log::debug!("failed to read update manifest {url}: {error}");
+            return None;
+        }
+    };
+    match serde_json::from_str::<LatestManifest>(body.trim_start_matches('\u{feff}')) {
+        Ok(manifest) => Some(manifest),
+        Err(error) => {
+            log::debug!("failed to parse update manifest {url}: {error}");
+            None
+        }
+    }
+}
+
+/// 读取服务器回滚信号（v3）。
+///
+/// 先读当前版本 tag 的 latest.json（Rollback Release 会写在这里），再回退到
+/// `releases/latest`。只有当前版本命中 `badVersions` 且目标版本更低时才返回信号；
+/// 网络失败按“无信号”处理，避免影响正常启动。
+#[tauri::command]
+pub async fn get_rollback_signal(app: tauri::AppHandle) -> Option<RollbackSignalDto> {
+    let current = app.package_info().version.clone();
+    let current_text = current.to_string();
+
+    // reqwest 的 rustls-no-provider 需要显式安装 CryptoProvider；与 updater 插件一致。
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    }
+
+    let client = match reqwest::Client::builder()
+        .timeout(Duration::from_secs(6))
+        .user_agent(format!("Chatters/{current_text}"))
+        .build()
+    {
+        Ok(client) => client,
+        Err(error) => {
+            log::warn!("failed to build rollback signal client: {error}");
+            return None;
+        }
+    };
+
+    let tag_url = format!("{UPDATE_MANIFEST_TAG_BASE}/v{current_text}/latest.json");
+    for url in [tag_url, UPDATE_MANIFEST_LATEST.to_string()] {
+        let Some(manifest) = fetch_latest_manifest(&client, &url).await else {
+            continue;
+        };
+        let Some(signal) = manifest.rollback else {
+            continue;
+        };
+        if !signal.applies_to(&current_text) {
+            continue;
+        }
+        let target_text = signal.target_version.trim_start_matches('v').to_string();
+        let target = match semver::Version::parse(&target_text) {
+            Ok(target) => target,
+            Err(error) => {
+                log::warn!("invalid rollback target version {target_text}: {error}");
+                continue;
+            }
+        };
+        if target >= current {
+            log::warn!(
+                "ignoring rollback signal: target {target_text} is not older than {current_text}"
+            );
+            continue;
+        }
+        log::info!(
+            "server requested rollback from {current_text} to {target_text}; local backup will be used"
+        );
+        return Some(RollbackSignalDto {
+            bad_versions: signal.bad_versions,
+            target_version: target_text,
+        });
+    }
+    None
+}
+
 /// 读取更新状态（v3）。
 #[tauri::command]
 pub fn get_update_status(
@@ -1782,9 +1899,11 @@ pub fn confirm_update_healthy(state: tauri::State<'_, AppState>) {
     state.update_guard.confirm_healthy();
 }
 
-/// 手动回滚到上一版本：安排替换脚本，前端随后退出应用（v3）。
+/// 手动/服务器回滚到上一版本：清除 pending，安排替换脚本，前端随后退出应用（v3）。
 #[tauri::command]
 pub fn rollback_update(state: tauri::State<'_, AppState>) -> Result<(), String> {
+    // 服务器回滚时当前可能仍有未确认的 pending；不清除会在回滚后的好版本上继续自检。
+    state.update_guard.cancel_pending();
     state.update_guard.schedule_rollback()
 }
 

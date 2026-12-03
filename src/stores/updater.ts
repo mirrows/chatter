@@ -13,6 +13,7 @@ import {
   checkForUpdate,
   confirmUpdateHealthy,
   downloadAndInstall,
+  getRollbackSignal,
   getUpdateStatus,
   prepareUpdate,
   relaunchApp,
@@ -138,6 +139,15 @@ export const useUpdaterStore = defineStore("updater", {
           this.phase = "unsupported";
           return;
         }
+        // 服务器回滚信号优先于普通更新：命中坏版本且本地有备份时静默回滚。
+        const signal = await this.checkRollbackSignal();
+        if (signal) {
+          if (this.status.backupAvailable) {
+            await this.silentRollback();
+            return;
+          }
+          message.info(t("update.rollbackNoBackup"), 6000);
+        }
         // 更新后首次启动：窗口稳定后确认健康，避免下次启动被自动回滚。
         if (this.status.pending) {
           setTimeout(() => void this.confirmHealthy(), HEALTHY_CONFIRM_DELAY);
@@ -145,6 +155,28 @@ export const useUpdaterStore = defineStore("updater", {
         setTimeout(() => void this.autoCheck(), AUTO_CHECK_DELAY);
       } catch (err) {
         this.error = handleError("update.init", err);
+      }
+    },
+    /** 读取服务器回滚信号；网络失败按无信号处理，不影响正常启动。 */
+    async checkRollbackSignal() {
+      try {
+        return await getRollbackSignal();
+      } catch {
+        return null;
+      }
+    },
+    /**
+     * 服务器要求回滚且本地有备份：静默调用本地回滚并重启。
+     *
+     * 不弹确认、不显示「发现新版本」；仅在后端安排替换脚本并重启后退出。
+     */
+    async silentRollback() {
+      this.phase = "installing";
+      try {
+        await rollbackUpdate();
+        await relaunchApp();
+      } catch (err) {
+        this.error = handleError("update.rollbackSignal", err);
       }
     },
     /** 确认新版本健康（清除 pending）。 */

@@ -33,6 +33,7 @@ vi.mock("../../src/api/tauri", () => ({
 
 const updateApi = vi.hoisted(() => ({
   getUpdateStatus: vi.fn(),
+  getRollbackSignal: vi.fn(),
   checkForUpdate: vi.fn(),
   downloadAndInstall: vi.fn(),
   prepareUpdate: vi.fn(),
@@ -77,6 +78,7 @@ describe("Settings view", () => {
     api.isTauri.mockReturnValue(true);
     api.getSettings.mockResolvedValue({ ...settings });
     api.getAutostart.mockResolvedValue(false);
+    updateApi.getRollbackSignal.mockResolvedValue(null);
     updateApi.getUpdateStatus.mockResolvedValue({
       currentVersion: "1.0.0",
       platform: "windows",

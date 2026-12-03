@@ -590,5 +590,7 @@ message({ type: "success" | "error" | "info", text: string, duration = 1500 }): 
 - **限制**：仅桌面自动更新；Windows 回滚依赖 currentUser 安装模式（`bundle.windows.nsis.installMode = "currentUser"`），安装目录可写；Linux AppImage 需放在可写目录；macOS/Android 不接入自动更新。
 
 > **2026-12-03 补充**：Linux AppImage 已接入自动更新（`linux-x86_64-appimage`，包含备份/回滚；使用 `APPIMAGE` 环境变量定位实际文件）；macOS 未购买 Apple Developer Program，Android 受系统安装确认限制，二者只提供「打开发布页」手动下载；Linux deb/rpm 同样引导手动下载。`latest.json` 由 Windows/Linux job 各自生成片段后在 publish 合并。
+>
+> **服务器回滚信号（2026-12-03）**：Rollback Release 给 `latest.json` 写入 `rollback.badVersions` / `rollback.targetVersion`；新版本启动时读取自身 tag（失败回退 latest），命中坏版本且有本地备份时静默回滚。没有备份时提示手动安装；旧版本不具备该逻辑。
 
 

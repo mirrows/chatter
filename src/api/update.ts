@@ -5,7 +5,7 @@
 // 私钥只保存在维护者机器与 CI Secrets（TAURI_SIGNING_PRIVATE_KEY）。
 import { invoke } from "@tauri-apps/api/core";
 import type { Update } from "@tauri-apps/plugin-updater";
-import type { AvailableUpdate, UpdateStatus } from "./types";
+import type { AvailableUpdate, RollbackSignal, UpdateStatus } from "./types";
 import { isTauri } from "./tauri";
 
 /** Releases 页面（Android / macOS / deb/rpm 手动下载入口）。 */
@@ -40,6 +40,16 @@ export type UpdateProgressHandler = (percent: number) => void;
 /** 读取更新状态（当前版本、备份、pending、上次回滚）。 */
 export function getUpdateStatus(): Promise<UpdateStatus> {
   return invoke<UpdateStatus>("get_update_status");
+}
+
+/**
+ * 读取服务器回滚信号（v3）。
+ *
+ * 后端会读取当前版本 tag 的 latest.json，找不到时回退到 latest release；
+ * 网络失败返回 null，不阻塞正常启动。
+ */
+export function getRollbackSignal(): Promise<RollbackSignal | null> {
+  return invoke<RollbackSignal | null>("get_rollback_signal");
 }
 
 /**

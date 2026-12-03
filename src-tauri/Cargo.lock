@@ -530,6 +530,9 @@ version = "1.0.0-rc.3"
 dependencies = [
  "env_logger",
  "log",
+ "reqwest",
+ "rustls",
+ "semver",
  "serde",
  "serde_json",
  "sha2",
