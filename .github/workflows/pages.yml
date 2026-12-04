@@ -1,0 +1,78 @@
+name: Website
+
+# 官网只在以下时机构建/部署：
+# 1. Release 工作流由 tag 推送并成功完成后（workflow_run，event=push）；
+# 2. 手动 Run workflow。
+# 不跟随普通 push / PR，避免每次代码提交都重部署官网。
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Pages 部署串行化，避免两次 Release/手动触发互相覆盖。
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build website
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.2"
+          cache: npm
+
+      - run: npm ci
+
+      - name: 读取最新 Release 生成下载清单
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/site
+          if gh api "repos/${GITHUB_REPOSITORY}/releases/latest" > /tmp/site/release.json; then
+            echo "using latest stable release"
+          else
+            echo "no stable release; falling back to newest release"
+            gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=10" | jq '[.[] | select(.draft == false)][0]' > /tmp/site/release.json
+          fi
+          node tools/generate-site-downloads.mjs /tmp/site/release.json website/public/downloads.json
+          cat website/public/downloads.json
+
+      - uses: actions/configure-pages@v5
+        id: pages
+
+      - name: Build static site
+        env:
+          SITE_BASE: "/"
+        run: npm run site:build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist
+
+  deploy:
+    name: deploy GitHub Pages
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

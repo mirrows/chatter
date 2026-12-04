@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1854a8" />
+    <meta
+      name="description"
+      content="Chatters 是一款无需账号、无需服务器的局域网点对点传输工具，支持文字、图片和文件在 Windows、macOS、Linux、Android 设备之间直接传输。"
+    />
+    <meta name="keywords" content="Chatters,局域网传输,点对点,文件传输,跨平台" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Chatters — 局域网内，把文件直接传到另一台设备" />
+    <meta
+      property="og:description"
+      content="无需账号、无需服务器。文字、图片、文件在同一个局域网内点对点传输。"
+    />
+    <meta property="og:url" content="https://chatter.t-n.top/" />
+    <meta property="og:image" content="https://chatter.t-n.top/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://chatter.t-n.top/" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" />
+    <link rel="icon" href="/logo.png" sizes="512x512" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <title>Chatters — 局域网内，把文件直接传到另一台设备</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Chatters",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows, macOS, Linux, Android",
+        "description": "无需账号、无需服务器的局域网点对点传输工具，支持文字、图片和文件。",
+        "url": "https://chatter.t-n.top/",
+        "downloadUrl": "https://github.com/mirrows/chatter/releases"
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="a11y.skip">跳到主要内容</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="Chatters home">
+          <img src="/logo.png" width="36" height="36" alt="" />
+          <span>Chatters</span>
+        </a>
+
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-controls="site-nav"
+          aria-expanded="false"
+          aria-label="打开导航"
+          data-i18n-aria="a11y.menu"
+        >
+          <span></span><span></span><span></span>
+        </button>
+
+        <nav id="site-nav" class="site-nav" aria-label="主导航" data-i18n-aria="a11y.nav">
+          <a href="#features" data-i18n="nav.features">功能</a>
+          <a href="#how" data-i18n="nav.how">使用方式</a>
+          <a href="#screenshots" data-i18n="nav.screenshots">界面</a>
+          <a href="#download" data-i18n="nav.download">下载</a>
+          <a href="#faq" data-i18n="nav.faq">FAQ</a>
+          <a
+            class="nav-github"
+            href="https://github.com/mirrows/chatter"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            class="language-toggle"
+            type="button"
+            data-lang-toggle
+            aria-label="Switch language"
+          >
+            <span data-lang-label>EN</span>
+          </button>
+          <button
+            class="theme-toggle"
+            type="button"
+            data-theme-toggle
+            aria-label="切换主题"
+            data-i18n-aria="a11y.theme"
+          >
+            <span class="theme-icon" aria-hidden="true">◐</span>
+          </button>
+          <a
+            class="button button-small button-primary header-download"
+            href="#download"
+            data-i18n="nav.download"
+            >下载</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow" data-i18n="hero.eyebrow">局域网 · 点对点 · 无需登录</p>
+            <h1 data-i18n="hero.title">局域网内，把文件直接传到另一台设备</h1>
+            <p class="hero-lede" data-i18n="hero.subtitle">
+              无需账号、无需服务器。Chatters 让文字、图片和文件在同一个局域网内点对点传输。
+            </p>
+
+            <div class="hero-actions">
+              <a class="button button-primary button-large" href="#download" data-i18n="hero.cta"
+                >下载 Chatters</a
+              >
+              <a
+                class="button button-ghost button-large"
+                href="https://github.com/mirrows/chatter"
+                target="_blank"
+                rel="noreferrer"
+                data-i18n="hero.github"
+              >
+                查看 GitHub
+              </a>
+            </div>
+
+            <ul class="trust-list">
+              <li data-i18n="hero.trust.noAccount">无需登录</li>
+              <li data-i18n="hero.trust.local">数据不出局域网</li>
+              <li data-i18n="hero.trust.cross">跨平台</li>
+            </ul>
+            <p class="hero-version">
+              <span data-i18n="hero.version">当前版本</span>
+              <span class="version-label" data-version>—</span>
+              <span class="dot" aria-hidden="true">·</span>
+              <a
+                href="https://github.com/mirrows/chatter/releases"
+                target="_blank"
+                rel="noreferrer"
+                data-i18n="hero.releases"
+                >所有发布</a
+              >
+            </p>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="hero-orbit orbit-one"></div>
+            <div class="hero-orbit orbit-two"></div>
+            <div class="window-frame">
+              <div class="window-bar">
+                <span></span><span></span><span></span>
+                <small>Chatters</small>
+              </div>
+              <img
+                src="/screenshots/hero-devices.png"
+                alt=""
+                class="hero-screenshot"
+                width="760"
+                height="420"
+                fetchpriority="high"
+              />
+            </div>
+            <div class="floating-card floating-card-top">
+              <span class="status-dot"></span>
+              <span data-i18n="hero.floating.connected">PC-8f3a 已连接</span>
+            </div>
+            <div class="floating-card floating-card-bottom">
+              <span class="file-mark">ZIP</span>
+              <span>
+                <strong data-i18n="hero.floating.file">design-assets.zip</strong>
+                <small data-i18n="hero.floating.done">传输完成 · SHA-256 校验通过</small>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-heading">
+            <p class="eyebrow" data-i18n="features.eyebrow">为什么是 Chatters</p>
+            <h2 data-i18n="features.title">把「传个文件」变得简单</h2>
+            <p data-i18n="features.subtitle">
+              不注册、不登录、不上传云端。设备在同一局域网里，就能直接收发。
+            </p>
+          </div>
+
+          <div class="feature-grid">
+            <article class="feature-card feature-card-wide">
+              <div class="feature-icon" aria-hidden="true">◎</div>
+              <h3 data-i18n="features.discovery.title">自动发现设备</h3>
+              <p data-i18n="features.discovery.body">
+                打开应用，同一局域网内的设备会自动出现；也可以手动输入 IP 添加。
+              </p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">↗</div>
+              <h3 data-i18n="features.local.title">真正本地</h3>
+              <p data-i18n="features.local.body">
+                数据只在设备之间传输，不经过 Chatters 的云端服务器。
+              </p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">Aa</div>
+              <h3 data-i18n="features.text.title">文字与图片</h3>
+              <p data-i18n="features.text.body">
+                发送多行文字、粘贴截图或拖拽图片，接收方直接预览。
+              </p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">⇄</div>
+              <h3 data-i18n="features.file.title">大文件也稳</h3>
+              <p data-i18n="features.file.body">
+                分块传输、进度/速度/剩余时间；连接中断后可继续未完成的部分。
+              </p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">✓</div>
+              <h3 data-i18n="features.confirm.title">确认后接收</h3>
+              <p data-i18n="features.confirm.body">
+                文件默认需要接收方确认；完成后进行 SHA-256 完整性校验。
+              </p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">⌘</div>
+              <h3 data-i18n="features.desktop.title">桌面体验</h3>
+              <p data-i18n="features.desktop.body">
+                托盘、通知、开机自启和浅色/深色主题，按你的工作习惯运行。
+              </p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">▣</div>
+              <h3 data-i18n="features.android.title">Android 也能用</h3>
+              <p data-i18n="features.android.body">
+                手机与电脑在同一局域网内互传，支持系统分享入口。
+              </p>
+            </article>
+            <article class="feature-card feature-card-accent">
+              <div class="feature-icon" aria-hidden="true">#</div>
+              <h3 data-i18n="features.fingerprint.title">设备指纹</h3>
+              <p data-i18n="features.fingerprint.body">连接前核对设备指纹，减少连错设备的风险。</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="how">
+        <div class="container">
+          <div class="section-heading">
+            <p class="eyebrow" data-i18n="how.eyebrow">三步开始</p>
+            <h2 data-i18n="how.title">同一局域网，直接传</h2>
+            <p data-i18n="how.subtitle">不需要注册，不需要配置服务器。</p>
+          </div>
+          <ol class="steps">
+            <li>
+              <span class="step-number">01</span>
+              <h3 data-i18n="how.step1.title">连接同一局域网</h3>
+              <p data-i18n="how.step1.body">两台设备连接到同一个 Wi-Fi 或有线网络。</p>
+            </li>
+            <li>
+              <span class="step-number">02</span>
+              <h3 data-i18n="how.step2.title">打开 Chatters</h3>
+              <p data-i18n="how.step2.body">应用会自动发现在线设备；看不到时可手动输入 IP。</p>
+            </li>
+            <li>
+              <span class="step-number">03</span>
+              <h3 data-i18n="how.step3.title">拖入或发送</h3>
+              <p data-i18n="how.step3.body">发送文字、粘贴图片或拖拽文件，接收方确认后开始传输。</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section" id="screenshots">
+        <div class="container">
+          <div class="section-heading">
+            <p class="eyebrow" data-i18n="shots.eyebrow">界面预览</p>
+            <h2 data-i18n="shots.title">清爽、直接，专注传输</h2>
+            <p data-i18n="shots.subtitle">桌面端和移动端都围绕「找到设备、发送内容」设计。</p>
+          </div>
+
+          <div class="gallery-tabs" role="tablist" aria-label="界面预览">
+            <button
+              class="gallery-tab is-active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-gallery="desktop"
+              data-i18n="shots.desktopTab"
+            >
+              桌面端
+            </button>
+            <button
+              class="gallery-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-gallery="mobile"
+              data-i18n="shots.mobileTab"
+            >
+              移动端
+            </button>
+          </div>
+
+          <div class="gallery-panel is-active" data-gallery-panel="desktop">
+            <figure class="gallery-main">
+              <div class="browser-frame">
+                <div class="browser-bar">
+                  <span></span><span></span><span></span><small>Chatters · Desktop</small>
+                </div>
+                <img
+                  src="/screenshots/desktop-chat.png"
+                  alt="Chatters desktop chat"
+                  loading="lazy"
+                  width="1200"
+                  height="760"
+                />
+              </div>
+              <figcaption data-i18n="shots.desktopCaption">
+                会话、图片和文件传输在同一条时间线里。
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-panel" data-gallery-panel="mobile">
+            <figure class="gallery-main">
+              <div class="phone-frame">
+                <div class="phone-notch"></div>
+                <img
+                  src="/screenshots/mobile-devices.png"
+                  alt="Chatters mobile device list"
+                  loading="lazy"
+                  width="500"
+                  height="844"
+                />
+              </div>
+              <figcaption data-i18n="shots.mobileCaption">
+                Android 端同样无需登录，打开即可发现设备。
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-download" id="download">
+        <div class="container">
+          <div class="section-heading">
+            <p class="eyebrow" data-i18n="download.eyebrow">下载</p>
+            <h2 data-i18n="download.title">选择你的平台</h2>
+            <p data-i18n="download.subtitle">
+              所有安装包来自 GitHub Releases；版本信息在页面加载时自动同步。
+            </p>
+          </div>
+
+          <div class="download-grid">
+            <article class="download-card">
+              <div class="platform-icon" aria-hidden="true">⊞</div>
+              <h3>Windows</h3>
+              <p data-i18n="download.windows.body">Windows 10/11 x64 · NSIS 安装版或免安装版</p>
+              <div class="download-actions">
+                <a
+                  class="button button-primary"
+                  href="https://github.com/mirrows/chatter/releases/latest"
+                  data-download="windows-installer"
+                  data-i18n="download.installer"
+                  >下载安装版</a
+                >
+                <a
+                  class="text-link"
+                  href="https://github.com/mirrows/chatter/releases/latest"
+                  data-download="windows-portable"
+                  data-i18n="download.portable"
+                  >免安装版</a
+                >
+              </div>
+            </article>
+
+            <article class="download-card">
+              <div class="platform-icon" aria-hidden="true">⌘</div>
+              <h3>macOS</h3>
+              <p data-i18n="download.macos.body">Universal · DMG（当前构建未签名）</p>
+              <div class="download-actions">
+                <a
+                  class="button button-primary"
+                  href="https://github.com/mirrows/chatter/releases/latest"
+                  data-download="macos-dmg"
+                  data-i18n="download.dmg"
+                  >下载 DMG</a
+                >
+              </div>
+            </article>
+
+            <article class="download-card">
+              <div class="platform-icon" aria-hidden="true">◈</div>
+              <h3>Linux</h3>
+              <p data-i18n="download.linux.body">AppImage · 可直接运行，自动更新仅支持 AppImage</p>
+              <div class="download-actions">
+                <a
+                  class="button button-primary"
+                  href="https://github.com/mirrows/chatter/releases/latest"
+                  data-download="linux-appimage"
+                  data-i18n="download.appimage"
+                  >下载 AppImage</a
+                >
+              </div>
+            </article>
+
+            <article class="download-card">
+              <div class="platform-icon" aria-hidden="true">▣</div>
+              <h3>Android</h3>
+              <p data-i18n="download.android.body">arm64 APK · 需要允许安装未知来源应用</p>
+              <div class="download-actions">
+                <a
+                  class="button button-primary"
+                  href="https://github.com/mirrows/chatter/releases/latest"
+                  data-download="android-apk"
+                  data-i18n="download.apk"
+                  >下载 APK</a
+                >
+              </div>
+            </article>
+          </div>
+
+          <div class="download-notes">
+            <p data-i18n="download.noteUnsigned">
+              Windows 与 macOS 当前构建未签名，系统可能提示未知开发者；这是阶段性发布。
+            </p>
+            <p>
+              <a
+                href="https://github.com/mirrows/chatter/releases"
+                target="_blank"
+                rel="noreferrer"
+                data-i18n="download.noteRelease"
+              >
+                找不到对应安装包？到 GitHub Releases 查看全部发布。
+              </a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="security">
+        <div class="container split-section">
+          <div>
+            <p class="eyebrow" data-i18n="security.eyebrow">本地优先</p>
+            <h2 data-i18n="security.title">文件不经过云端</h2>
+            <p data-i18n="security.body">
+              Chatters 使用局域网内的设备发现和点对点连接。文字、图片和文件不会上传到 Chatters
+              服务器；更新检查会访问 GitHub Releases。
+            </p>
+          </div>
+          <div class="security-points">
+            <div>
+              <span>✓</span>
+              <p data-i18n="security.point1">无需账号，不收集登录信息</p>
+            </div>
+            <div>
+              <span>✓</span>
+              <p data-i18n="security.point2">文件默认需要接收方确认</p>
+            </div>
+            <div>
+              <span>✓</span>
+              <p data-i18n="security.point3">传输完成后校验 SHA-256</p>
+            </div>
+            <div>
+              <span>!</span>
+              <p data-i18n="security.point4">当前版本不做传输层加密，请只在可信局域网使用</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="faq">
+        <div class="container faq-container">
+          <div class="section-heading">
+            <p class="eyebrow" data-i18n="faq.eyebrow">常见问题</p>
+            <h2 data-i18n="faq.title">使用前你可能想知道</h2>
+          </div>
+          <div class="faq-list">
+            <details open>
+              <summary data-i18n="faq.q1">两台设备必须连接同一个局域网吗？</summary>
+              <p data-i18n="faq.a1">
+                是的。Chatters 面向家庭、办公室和临时现场等同一局域网场景，不通过互联网中转。
+              </p>
+            </details>
+            <details>
+              <summary data-i18n="faq.q2">为什么看不到对方设备？</summary>
+              <p data-i18n="faq.a2">
+                请确认两台设备在同一网段、没有开启访客网络/AP
+                隔离，并允许应用通过防火墙；也可以手动输入对方 IP。
+              </p>
+            </details>
+            <details>
+              <summary data-i18n="faq.q3">数据会上传到云端吗？</summary>
+              <p data-i18n="faq.a3">
+                不会。文字、图片和文件只在局域网设备之间传输，不经过 Chatters 服务器。
+              </p>
+            </details>
+            <details>
+              <summary data-i18n="faq.q4">支持文件夹传输吗？</summary>
+              <p data-i18n="faq.a4">
+                当前建议把文件夹压缩为 zip 后发送；拖入文件夹时应用会给出提示。
+              </p>
+            </details>
+            <details>
+              <summary data-i18n="faq.q5">支持 iOS 吗？</summary>
+              <p data-i18n="faq.a5">
+                当前支持 Windows、macOS、Linux 和 Android；iOS 暂不在计划内。
+              </p>
+            </details>
+            <details>
+              <summary data-i18n="faq.q6">为什么系统提示未知开发者？</summary>
+              <p data-i18n="faq.a6">
+                当前 Windows/macOS 构建未做代码签名。macOS 可右键打开，Windows 可在 SmartScreen
+                中选择“仍要运行”。
+              </p>
+            </details>
+            <details>
+              <summary data-i18n="faq.q7">会自动更新吗？</summary>
+              <p data-i18n="faq.a7">
+                Windows 安装版和 Linux AppImage 支持自动更新；macOS、Android 与 Linux deb/rpm
+                需要手动下载新版本。
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta-band">
+        <div class="container cta-inner">
+          <div>
+            <p class="eyebrow" data-i18n="cta.eyebrow">准备好了吗</p>
+            <h2 data-i18n="cta.title">把下一份文件，直接传到另一台设备</h2>
+          </div>
+          <div class="cta-actions">
+            <a class="button button-primary button-large" href="#download" data-i18n="hero.cta"
+              >下载 Chatters</a
+            >
+            <a
+              class="button button-ghost button-large"
+              href="https://github.com/mirrows/chatter"
+              target="_blank"
+              rel="noreferrer"
+              data-i18n="hero.github"
+              >查看 GitHub</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="/logo.png" width="28" height="28" alt="" />
+          <strong>Chatters</strong>
+          <span data-i18n="footer.tagline">局域网内，直接传。</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/mirrows/chatter" target="_blank" rel="noreferrer">GitHub</a>
+          <a
+            href="https://github.com/mirrows/chatter/releases"
+            target="_blank"
+            rel="noreferrer"
+            data-i18n="footer.releases"
+            >发布</a
+          >
+          <a
+            href="https://github.com/mirrows/chatter/blob/main/README.md"
+            target="_blank"
+            rel="noreferrer"
+            data-i18n="footer.docs"
+            >文档</a
+          >
+          <a
+            href="https://github.com/mirrows/chatter/issues"
+            target="_blank"
+            rel="noreferrer"
+            data-i18n="footer.issues"
+            >反馈</a
+          >
+        </div>
+        <p class="footer-copy">© <span data-year></span> Chatters</p>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

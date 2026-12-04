@@ -416,6 +416,9 @@ async function loadHistoryPage(beforeTs?: number): Promise<number> {
 
 /** 首次载入：取最新一页（置底由时间线 watcher 完成）。 */
 async function loadInitialHistory() {
+  // 浏览器预览/官网截图环境没有 Tauri IPC，直接沿用注入的本地状态。
+  const screenshotMode = typeof window !== "undefined" && "__CHATTERS_SCREENSHOT__" in window;
+  if (!isTauri() && screenshotMode) return;
   loadingHistory.value = true;
   try {
     await loadHistoryPage();

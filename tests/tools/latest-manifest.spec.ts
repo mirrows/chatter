@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { addRollbackSignal } from "../../tools/add-rollback-signal.mjs";
 import { buildLinuxManifest } from "../../tools/generate-linux-latest.mjs";
+import { buildSiteDownloads } from "../../tools/generate-site-downloads.mjs";
 import { mergeManifests } from "../../tools/merge-latest.mjs";
 
 describe("latest manifest tools", () => {
@@ -71,6 +72,40 @@ describe("latest manifest tools", () => {
     const second = addRollbackSignal(first, "v1.0.0-rc.4");
 
     expect(second.rollback?.badVersions).toEqual(["1.0.0-rc.3", "1.0.0-rc.4"]);
+  });
+
+  it("从 Release 资产映射官网下载链接", () => {
+    const downloads = buildSiteDownloads({
+      tag_name: "v1.2.3",
+      published_at: "2026-01-01T00:00:00Z",
+      html_url: "https://github.com/mirrows/chatter/releases/tag/v1.2.3",
+      assets: [
+        {
+          name: "Chatters_1.2.3_x64-setup.exe",
+          browser_download_url: "https://example.test/setup.exe",
+        },
+        { name: "chatters.exe", browser_download_url: "https://example.test/portable.exe" },
+        {
+          name: "Chatters-1.2.3-macos-universal.dmg",
+          browser_download_url: "https://example.test/app.dmg",
+        },
+        {
+          name: "Chatters_1.2.3_amd64.AppImage",
+          browser_download_url: "https://example.test/app.AppImage",
+        },
+        {
+          name: "Chatters-arm64-release.apk",
+          browser_download_url: "https://example.test/app.apk",
+        },
+      ],
+    });
+
+    expect(downloads.version).toBe("1.2.3");
+    expect(downloads.platforms.windows.installer).toBe("https://example.test/setup.exe");
+    expect(downloads.platforms.windows.portable).toBe("https://example.test/portable.exe");
+    expect(downloads.platforms.macos.dmg).toBe("https://example.test/app.dmg");
+    expect(downloads.platforms.linux.appimage).toBe("https://example.test/app.AppImage");
+    expect(downloads.platforms.android.apk).toBe("https://example.test/app.apk");
   });
 
   it("合并 Windows 与 Linux 的平台条目", () => {
