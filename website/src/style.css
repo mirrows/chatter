@@ -711,9 +711,13 @@ h3 {
 }
 
 .phone-frame img {
+  display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 500 / 844;
-  object-fit: cover;
+  /* contain 保证移动端截图完整显示；cover 会在不同 DPR/窗口宽度下裁掉左右内容。 */
+  object-fit: contain;
+  object-position: center top;
   border-radius: 24px;
   background: var(--bg-soft);
 }
