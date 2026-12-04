@@ -12,6 +12,7 @@ export default tseslint.config(
     // 构建产物与生成代码不参与检查
     ignores: [
       "dist/**",
+      "website/dist/**",
       "node_modules/**",
       "src-tauri/target/**",
       "src-tauri/gen/**",

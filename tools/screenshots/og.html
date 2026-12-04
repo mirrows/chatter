@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: #fff;
+        background:
+          radial-gradient(circle at 86% 8%, rgba(119, 173, 255, 0.4), transparent 26rem),
+          linear-gradient(135deg, #0c1c35 0%, #1854a8 100%);
+      }
+      .wrap {
+        height: 100%;
+        padding: 64px 70px;
+        display: flex;
+        align-items: center;
+        gap: 54px;
+      }
+      .copy {
+        width: 540px;
+        flex: 0 0 auto;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 30px;
+        font-weight: 800;
+      }
+      .brand img {
+        width: 56px;
+        height: 56px;
+        border-radius: 15px;
+      }
+      .eyebrow {
+        margin-top: 54px;
+        color: #a8c9ff;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+      }
+      h1 {
+        margin: 14px 0 18px;
+        font-size: 58px;
+        line-height: 1.12;
+        letter-spacing: -0.04em;
+      }
+      p {
+        margin: 0;
+        color: #d9e8ff;
+        font-size: 24px;
+        line-height: 1.55;
+      }
+      .chips {
+        display: flex;
+        gap: 12px;
+        margin-top: 28px;
+        color: #d9e8ff;
+        font-size: 17px;
+      }
+      .chips span {
+        padding: 7px 13px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 999px;
+      }
+      .visual {
+        flex: 1;
+        min-width: 0;
+        padding: 10px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.11);
+        transform: rotate(-2deg);
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
+      }
+      .visual img {
+        display: block;
+        width: 100%;
+        border-radius: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="copy">
+        <div class="brand">
+          <img src="/src-tauri/icons/chatters-512.png" alt="" />
+          <span>Chatters</span>
+        </div>
+        <div class="eyebrow">局域网 · 点对点 · 无需登录</div>
+        <h1>局域网内，把文件直接传到另一台设备</h1>
+        <p>无需账号、无需服务器。文字、图片和文件在同一个局域网内点对点传输。</p>
+        <div class="chips">
+          <span>Windows</span><span>macOS</span><span>Linux</span><span>Android</span>
+        </div>
+      </div>
+      <div class="visual"><img src="/website/public/screenshots/hero-devices.png" alt="" /></div>
+    </div>
+  </body>
+</html>

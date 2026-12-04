@@ -25,6 +25,8 @@
   - `15-m9-spike-plan.md` — Android（M9）实施与真机验收记录、APK 产物哈希
   - `16-v3-plan.md` — v3 UI 重构计划与进度（I0–I6.9、真机验收、产物哈希）
   - `17-v3-followups.md` — **后续迭代与优化项（唯一待办入口）**
+  - `18-environment-setup.md` — 开发环境配置指南
+  - `19-product-website.md` — 产品官网（中英双语、下载清单、GitHub Pages/域名、CI）
 - `src-tauri/src/` — Rust 后端：`config` / `discovery` / `platform` / `protocol` / `session` / `transfer` / `commands`
 - `src/` — Vue 3 前端：`views`（设备列表、会话）、`components`、`stores`、`api`、`i18n`
 - `tests/` — 前端统一测试目录（布局见 rules.md R2.2）
@@ -290,6 +292,23 @@ Actions → **Rollback Release** → Run workflow：
 - 当前 `1.0.0-rc.3` 等**已发布且未包含该信号逻辑的旧版本**无法被服务端改变行为，仍需手动回滚或重新安装。
 
 > 本机制从**包含该逻辑的版本**开始生效；`rollback` 字段不会影响 Tauri updater 的正常升级比较。
+
+## 产品官网
+
+官网源码在 `website/`，中英双语、独立 Vite 静态构建：
+
+```bash
+npm run site:dev       # http://localhost:5173（website 配置）
+npm run site:typecheck
+npm run site:build     # 输出 website/dist
+npm run site:preview
+```
+
+- 下载按钮读取 `website/public/downloads.json`；该文件由 Pages workflow 在每次构建前按 GitHub 最新 Release 生成。
+- `.github/workflows/pages.yml` 只在 **Release 由 tag 推送成功完成** 后或手动触发；普通 push/PR 不部署官网。
+- GitHub Pages Source 设为 **GitHub Actions**，自定义域名 `chatter.t-n.top`；使用 Actions 时不需要 `CNAME` 文件。
+- DNS 需在 `t-n.top` 服务商添加 `CNAME chatter -> mirrows.github.io`，证书签发后再开启 Enforce HTTPS。
+- 截图与 OG 图生成说明见 `tools/screenshots/README.md`；官网规格见 `requirements/19-product-website.md`。
 
 ## 开发与验证
 

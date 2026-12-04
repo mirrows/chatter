@@ -1,0 +1,22 @@
+{
+  "tag": "v1.0.0-rc.2",
+  "version": "1.0.0-rc.2",
+  "publishedAt": "2026-11-28T09:28:34Z",
+  "releaseUrl": "https://github.com/mirrows/chatter/releases/tag/v1.0.0-rc.2",
+  "platforms": {
+    "windows": {
+      "installer": "https://github.com/mirrows/chatter/releases/download/v1.0.0-rc.2/Chatters_1.0.0-rc.2_x64-setup.exe",
+      "portable": "https://github.com/mirrows/chatter/releases/download/v1.0.0-rc.2/chatters.exe"
+    },
+    "macos": {
+      "dmg": "https://github.com/mirrows/chatter/releases/download/v1.0.0-rc.2/Chatters-1.0.0-rc.2-macos-universal.dmg",
+      "appZip": "https://github.com/mirrows/chatter/releases/download/v1.0.0-rc.2/Chatters-1.0.0-rc.2-macos-universal.app.zip"
+    },
+    "linux": {
+      "appimage": null
+    },
+    "android": {
+      "apk": "https://github.com/mirrows/chatter/releases/download/v1.0.0-rc.2/Chatters-arm64-release.apk"
+    }
+  }
+}
