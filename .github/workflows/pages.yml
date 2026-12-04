@@ -2,7 +2,8 @@ name: Website
 
 # 官网只在以下时机构建/部署：
 # 1. Release 工作流由 tag 推送并成功完成后（workflow_run，event=push）；
-# 2. 手动 Run workflow。
+# 2. Release 工作流由手动触发并成功完成后（workflow_run，event=workflow_dispatch）；
+# 3. Website 手动 Run workflow。
 # 不跟随普通 push / PR，避免每次代码提交都重部署官网。
 on:
   workflow_run:
@@ -26,7 +27,8 @@ jobs:
     if: >
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push')
+       (github.event.workflow_run.event == 'push' ||
+        github.event.workflow_run.event == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,7 +69,10 @@ jobs:
 
   deploy:
     name: deploy GitHub Pages
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push'
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.event == 'push' ||
+      github.event.workflow_run.event == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     environment:

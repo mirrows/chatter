@@ -71,6 +71,8 @@ function initNavigation() {
 function initGallery() {
   const tabs = document.querySelectorAll<HTMLButtonElement>("[data-gallery]");
   const panels = document.querySelectorAll<HTMLElement>("[data-gallery-panel]");
+  // 便于本地截图/分享直达：?gallery=mobile 或 ?gallery=desktop
+  const initial = new URLSearchParams(window.location.search).get("gallery");
   tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       const name = tab.dataset.gallery;
@@ -84,6 +86,9 @@ function initGallery() {
       });
     });
   });
+  if (initial === "mobile" || initial === "desktop") {
+    document.querySelector<HTMLButtonElement>(`[data-gallery="${initial}"]`)?.click();
+  }
 }
 
 /** 把 workflow 生成的 downloads.json 应用到按钮和版本号。 */
