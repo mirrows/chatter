@@ -346,18 +346,27 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          DIST=dist
+          # 不要用根目录 dist：Tauri 的 beforeBuildCommand 会先 `vite build`，
+          # 根 dist 里已有前端 assets/index.html，混在一起会让 sha256sum 报
+          # “assets: Is a directory”。发布产物使用独立目录。
+          DIST=linux-dist
+          rm -rf "$DIST"
           mkdir -p "$DIST"
           # AppImage 本身（手动下载）与 updater 使用的 .AppImage.tar.gz + .sig。
           # 用 find 兼容不同 Tauri CLI 版本的产物目录层级。
           find src-tauri/target/release/bundle -maxdepth 3 -type f -name '*.AppImage*' \
             -exec cp {} "$DIST"/ \;
 
-          TAR="$(find "$DIST" -maxdepth 1 -type f -name '*.AppImage.tar.gz' | head -1 || true)"
-          if [ -n "$TAR" ] && [ -f "$TAR.sig" ]; then
-            node tools/generate-linux-latest.mjs "$TAR" "$RELEASE_TAG"
+          # Tauri 某些版本只生成 .AppImage + .AppImage.sig（raw AppImage 也是合法的
+          # updater payload）；优先用 tar.gz，缺失时回退到 raw AppImage。
+          UPDATE_ASSET="$(find "$DIST" -maxdepth 1 -type f -name '*.AppImage.tar.gz' | head -1 || true)"
+          if [ -z "$UPDATE_ASSET" ]; then
+            UPDATE_ASSET="$(find "$DIST" -maxdepth 1 -type f -name '*.AppImage' | head -1 || true)"
+          fi
+          if [ -n "$UPDATE_ASSET" ] && [ -f "$UPDATE_ASSET.sig" ]; then
+            node tools/generate-linux-latest.mjs "$UPDATE_ASSET" "$RELEASE_TAG"
           else
-            echo "no AppImage updater artifact (signing key not configured) - skip latest.json"
+            echo "no signed AppImage updater artifact (signing key not configured) - skip latest.json"
           fi
 
           (cd "$DIST" && sha256sum * | tee SHA256SUMS.txt)
@@ -366,7 +375,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: linux-packages
-          path: dist/*
+          path: linux-dist/*
 
   publish:
     name: publish release
